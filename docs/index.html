@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="阿布扎比出发 32 份全球高性价比旅行切片与实时交互航迹地图，覆盖签证新政、四季避暑指南与深度行程攻略。" />
+  <meta name="description" content="阿布扎比出发 38 份全球高性价比旅行切片与 3D 真实比例球形交互航迹地图，覆盖签证新政、四季避暑指南与深度独行攻略。" />
   <title>AUH → ATLAS · 阿布扎比出发全球探索航图志</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css';" />
   <style>
     :root {
       --bg: #070b14;
@@ -110,80 +110,69 @@
       width: 100%;
       height: 100%;
       z-index: 1;
-      background: #060d1b;
+      background:
+        radial-gradient(circle at 44% 52%, rgba(28, 66, 118, 0.24) 0%, rgba(7, 15, 32, 0.92) 48%, #040812 78%),
+        #040812;
       transition: background 0.35s var(--ease);
     }
-    .leaflet-container { background: transparent !important; font-family: var(--font-sans) !important; }
+    #world-map[data-basemap="natgeo"] {
+      background:
+        radial-gradient(circle at 44% 52%, rgba(56, 128, 186, 0.28) 0%, rgba(11, 24, 46, 0.92) 52%, #050b17 82%),
+        #050b17;
+    }
+    .maplibregl-map { font-family: var(--font-sans) !important; }
+    .maplibregl-canvas { outline: none; }
 
-    /* Zero-API-Key Editorial Cartographic Color Grading (applied ONLY to base tilePane; labels stay crisp on labelPane) */
-    #world-map .leaflet-tile-pane {
-      transition: filter 0.35s var(--ease);
-    }
-    #world-map[data-basemap="night_sat"] { background: #050c19; }
-    #world-map[data-basemap="night_sat"] .leaflet-tile-pane {
-      filter: brightness(0.50) contrast(1.22) saturate(0.88) hue-rotate(-5deg);
-    }
-    #world-map[data-basemap="dark_relief"] { background: #081826; }
-    #world-map[data-basemap="dark_relief"] .leaflet-tile-pane {
-      filter: brightness(0.52) contrast(1.20) saturate(0.82) hue-rotate(-8deg);
-    }
-    #world-map[data-basemap="midnight_navy"] { background: #0b1322; }
-    #world-map[data-basemap="midnight_navy"] .leaflet-tile-pane {
-      filter: sepia(32%) hue-rotate(186deg) saturate(235%) brightness(0.90) contrast(1.18);
-    }
-    #world-map[data-basemap="natgeo"] { background: #b5d2e3; }
-    #world-map[data-basemap="natgeo"] .leaflet-tile-pane {
-      filter: contrast(1.04) saturate(1.06);
-    }
-    #world-map[data-basemap="offline"] { background: #080e1c; }
-
-    /* Crisp label overlay pane above base tiles, unaffected by base filter */
-    .leaflet-labelPane-pane img {
-      pointer-events: none;
-    }
-    #world-map[data-basemap="night_sat"] .leaflet-labelPane-pane,
-    #world-map[data-basemap="dark_relief"] .leaflet-labelPane-pane {
-      filter: brightness(1.08) contrast(1.05);
-    }
-
-    /* Atmospheric subtle radial edge vignette so floating HUD merges cleanly into map */
+    /* Atmospheric subtle radial edge vignette so floating HUD merges cleanly into globe space */
     .hero-vignette {
       position: absolute;
       inset: 0;
       z-index: 390;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 80% 78% at 44% 50%, transparent 48%, rgba(5, 10, 20, 0.34) 80%, rgba(5, 10, 20, 0.72) 100%),
-        linear-gradient(180deg, rgba(5, 10, 20, 0.42) 0%, transparent 15%, transparent 84%, rgba(5, 10, 20, 0.56) 100%);
+        radial-gradient(ellipse 84% 82% at 44% 50%, transparent 56%, rgba(4, 8, 18, 0.28) 84%, rgba(4, 8, 18, 0.68) 100%),
+        linear-gradient(180deg, rgba(4, 8, 18, 0.42) 0%, transparent 14%, transparent 85%, rgba(4, 8, 18, 0.56) 100%);
       transition: opacity 0.35s var(--ease);
     }
     .hero-panorama[data-basemap="natgeo"] .hero-vignette {
-      opacity: 0.28;
+      opacity: 0.35;
     }
-    .leaflet-control-attribution {
+    .maplibregl-ctrl-attrib {
       background: rgba(7, 11, 20, 0.72) !important;
       color: #64748b !important;
       font-size: 10px !important;
-      padding: 2px 6px !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 99px !important;
+      margin-top: 8px !important;
     }
-    .leaflet-control-attribution a { color: #94a3b8 !important; }
-    .leaflet-control-zoom {
+    .maplibregl-ctrl-attrib-button {
+      background-color: transparent !important;
+      filter: invert(0.85) hue-rotate(180deg);
+    }
+    .maplibregl-ctrl-attrib a { color: #94a3b8 !important; }
+    .maplibregl-ctrl-bottom-left {
+      bottom: 84px !important;
+      left: 16px !important;
+      z-index: 460 !important;
+    }
+    .maplibregl-ctrl-group {
+      background: var(--glass-strong) !important;
       border: 1px solid var(--border) !important;
       border-radius: var(--radius-md) !important;
       overflow: hidden;
-      margin-bottom: 84px !important;
-      margin-left: 16px !important;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
     }
-    .leaflet-control-zoom a {
-      background: var(--glass-strong) !important;
-      color: var(--text) !important;
-      border-bottom: 1px solid var(--border) !important;
+    .maplibregl-ctrl-group button {
       width: 34px !important;
       height: 34px !important;
-      line-height: 34px !important;
+      background: transparent !important;
+      border-bottom: 1px solid var(--border) !important;
     }
-    .leaflet-control-zoom a:hover { background: #1a263f !important; color: #fff !important; }
+    .maplibregl-ctrl-group button:last-child { border-bottom: none !important; }
+    .maplibregl-ctrl-group button:hover { background: #1a263f !important; }
+    .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+      filter: invert(1) brightness(0.92);
+    }
 
     /* Top Bar (Clean 3-zone HUD) */
     .hero-top-bar {
@@ -584,11 +573,11 @@
     }
     .scroll-cta:hover { background: #fbbf24; transform: translateY(-1px); }
 
-    /* Custom Leaflet Markers, Tooltips & Popups */
+    /* Custom MapLibre 3D Globe Markers, Tooltips & Popups */
     .home-marker {
       position: relative;
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       background: var(--amber);
       border: 2.5px solid #fff;
@@ -597,6 +586,8 @@
       font-size: 11px;
       color: #090d16;
       font-weight: 900;
+      cursor: pointer;
+      padding: 0;
       box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.28), 0 2px 12px rgba(0, 0, 0, 0.65);
     }
     .home-marker::after {
@@ -623,10 +614,12 @@
       font-weight: 700;
       color: #070b14;
       border: 2px solid rgba(255, 255, 255, 0.92);
-      transition: transform 0.15s var(--ease);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
     }
-    .pin-marker:hover { transform: scale(1.22); }
+    .pin-marker:hover { transform: scale(1.24); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.22), 0 4px 14px rgba(0, 0, 0, 0.7); }
     .pin-marker.visited {
       background: var(--emerald);
       color: #022c22;
@@ -639,39 +632,52 @@
     .pin-marker.tier-B { background: var(--tier-b); }
     .pin-marker.tier-C { background: var(--tier-c); }
 
-    .atlas-tooltip {
+    .atlas-tooltip-popup { z-index: 440; pointer-events: none; }
+    .atlas-tooltip-popup .maplibregl-popup-tip { display: none !important; }
+    .atlas-tooltip-popup .maplibregl-popup-content {
       background: rgba(9, 15, 28, 0.95) !important;
       color: #f8fafc !important;
       border: 1px solid rgba(148, 163, 184, 0.28) !important;
       border-radius: 8px !important;
       padding: 6px 10px !important;
       font-size: 12px !important;
+      width: auto !important;
+      white-space: nowrap;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55) !important;
     }
-    .atlas-tooltip::before { display: none !important; }
 
-    .leaflet-popup-content-wrapper {
+    .atlas-card-popup { z-index: 455; }
+    .atlas-card-popup .maplibregl-popup-content {
       background: #0d1424 !important;
       color: #f8fafc !important;
       border: 1px solid var(--border-strong) !important;
       border-radius: var(--radius-lg) !important;
       padding: 0 !important;
+      width: 268px !important;
       overflow: hidden;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65) !important;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7) !important;
     }
-    .leaflet-popup-tip { background: #0d1424 !important; }
-    .leaflet-popup-content { margin: 0 !important; width: 264px !important; }
-    .leaflet-popup-close-button {
+    .atlas-card-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #0d1424 !important; }
+    .atlas-card-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #0d1424 !important; }
+    .atlas-card-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #0d1424 !important; }
+    .atlas-card-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #0d1424 !important; }
+    .atlas-card-popup .maplibregl-popup-close-button {
       color: #fff !important;
-      background: rgba(7, 11, 20, 0.65) !important;
+      background: rgba(7, 11, 20, 0.72) !important;
       border-radius: 50%;
-      width: 24px !important;
-      height: 24px !important;
+      width: 26px !important;
+      height: 26px !important;
       top: 8px !important;
       right: 8px !important;
+      font-size: 16px;
+      line-height: 24px;
       display: grid !important;
       place-items: center;
       padding: 0 !important;
+      z-index: 5;
+    }
+    .atlas-card-popup .maplibregl-popup-close-button:hover {
+      background: rgba(7, 11, 20, 0.94) !important;
     }
     .popup-img-wrap {
       position: relative;
@@ -1191,6 +1197,30 @@
       border-radius: var(--radius-sm);
       line-height: 1.45;
     }
+    .dive-hint {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #bae6fd;
+      background: rgba(14, 165, 233, 0.09);
+      border-left: 2px solid #38bdf8;
+      padding: 6px 10px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+    .dive-hint-k {
+      font-weight: 700;
+      color: #38bdf8;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dive-hint-v {
+      color: #e0f2fe;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .card-footer {
       display: flex;
       gap: 8px;
@@ -1457,6 +1487,43 @@
     .solo-row-body strong { color: #fff; font-weight: 700; }
     .solo-row-body em { color: #fde68a; font-style: normal; }
 
+    /* Dive Progression Callout inside Modal */
+    .dive-callout {
+      background: rgba(14, 165, 233, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-left: 3px solid #38bdf8;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    .dive-callout-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .dive-callout-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+    .dive-callout-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #082f49;
+      background: #38bdf8;
+      padding: 2px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+    .dive-callout-body {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.68;
+    }
+    .dive-callout-body strong { color: #fff; font-weight: 700; }
+
     .inline-link {
       color: #38bdf8;
       text-decoration: underline;
@@ -1652,7 +1719,7 @@
       .dock-right { width: 100%; justify-content: space-between; }
       .scroll-cta { flex: 1; justify-content: center; }
       #wheel-toggle-btn { display: none; }
-      .leaflet-control-zoom { margin-bottom: 66px !important; margin-left: 10px !important; }
+      .maplibregl-ctrl-bottom-left { bottom: 66px !important; left: 10px !important; }
       .main-wrap { padding: 28px 14px 64px; }
       .filter-shell { position: static; padding: 12px; }
       .seg-group {
@@ -1766,6 +1833,10 @@
       </div>
 
       <div class="dock-right">
+        <button type="button" class="hud-btn" id="proj-toggle-btn" aria-pressed="true" onclick="toggleProjection()" title="在真实比例 3D 球形地球与平面地图间切换">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          投影: 3D地球
+        </button>
         <button type="button" class="hud-btn" id="wheel-toggle-btn" aria-pressed="false" onclick="toggleWheelZoom()" title="默认关闭地图滚轮缩放，防止页面向下滚动被地图劫持">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></svg>
           滚轮缩放: 关
@@ -1797,7 +1868,7 @@
         <div class="search-wrap">
           <svg class="icon search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <label for="search-input" class="sr-only">搜索目的地、国家或关键词</label>
-          <input type="text" class="search-box" id="search-input" placeholder="搜索目的地、国家、航线或关键词（如：多洛米蒂、潜水、免签、滑雪、避暑）..." oninput="applyFilters()" />
+          <input type="text" class="search-box" id="search-input" placeholder="搜索目的地、国家、航线或关键词（如：AOW、沉船、克里特、旅居、避暑）..." oninput="applyFilters()" />
           <button type="button" class="search-clear" id="search-clear" aria-label="清空搜索词" onclick="clearSearch()">
             <svg class="icon" style="width:12px;height:12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
@@ -1826,12 +1897,17 @@
           <button type="button" class="filter-btn" data-status="todo" onclick="toggleStatusFilter('todo')">待解锁</button>
         </div>
 
-        <div class="seg-group" role="group" aria-label="按出行主题筛选">
+        <div class="seg-group" role="group" aria-label="按签证与季节筛选">
           <button type="button" class="filter-btn" data-tag="免签" onclick="toggleTagFilter('免签')">免签/落地签</button>
           <button type="button" class="filter-btn" data-tag="申根" onclick="toggleTagFilter('申根')">申根切片</button>
           <button type="button" class="filter-btn" data-tag="避暑" onclick="toggleTagFilter('避暑')">6–9月避暑</button>
-          <button type="button" class="filter-btn" data-tag="潜水" onclick="toggleTagFilter('潜水')">OW潜水</button>
-          <button type="button" class="filter-btn" data-tag="徒步" onclick="toggleTagFilter('徒步')">顶级徒步</button>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="按玩法分类筛选">
+          <button type="button" class="filter-btn" data-tag="水" onclick="toggleTagFilter('水')" title="潜水考证、沉船、浮潜、冲浪与绝美海岛">水</button>
+          <button type="button" class="filter-btn" data-tag="徒步" onclick="toggleTagFilter('徒步')" title="峡谷、雪山与经典徒步步道">徒步</button>
+          <button type="button" class="filter-btn" data-tag="旅居" onclick="toggleTagFilter('旅居')" title="低物价慢旅与远程写论文据点">旅居</button>
+          <button type="button" class="filter-btn" data-tag="短程特种兵" onclick="toggleTagFilter('短程特种兵')" title="AUH 4.5小时内直飞、3–4天高效特种兵切片">短程特种兵</button>
         </div>
       </div>
 
@@ -1883,6 +1959,11 @@
         <section class="guide-section">
           <h3>为什么值得从阿布扎比出发</h3>
           <p class="guide-prose" id="m-why"></p>
+        </section>
+
+        <section class="guide-section" id="m-dive-section" style="display:none;">
+          <h3>潜证进阶与水下玩法提示</h3>
+          <div class="dive-callout" id="m-dive-callout"></div>
         </section>
 
         <section class="guide-section">
@@ -1975,7 +2056,7 @@
           <li><strong>多次申根签战略：</strong>用 Emirates ID + 学校奖学金津贴信 + 既往出境记录在阿布扎比 VFS 递签，首签优先选择给多次较友好的国家（法/意/德/瑞），拿下半年或 1 年多次后冰岛、多洛米蒂与马德拉即可随时切片起飞。</li>
           <li><strong>直飞航线矩阵：</strong>Etihad（AUH 直飞米兰/罗马/苏黎世/慕尼黑/维也纳/布拉格/华沙/雅典/马德里/阿拉木图，及 6月中–9月中季节直飞马略卡 PMI）、flydubai（DXB 直飞那不勒斯/卡塔尼亚/萨尔茨堡/杜布罗夫尼克/克拉科夫/桑给巴尔）、Air Arabia Abu Dhabi（AUH 直飞加德满都/高加索/中亚/埃及/约旦/特拉布宗/科伦坡）。</li>
           <li><strong>双证与拼团红利：</strong>Emirates ID 走 GCC 居民通道在 <code>ksavisa.sa</code> 办沙特 1 年多次电子签（总计约 340–480 SAR）；持有效申根/美/英等国多次签证可免签进入黑山 30 天；独行遇荒野/沙漠/Safari 线路善用英文口碑小团（SafariBookings / G Adventures / GoTrip）大幅分摊车费。</li>
-          <li><strong>随身携带 OW 潜证：</strong>埃及达哈卜（直飞 SSH 享 15 天南西奈免签）、沙特吉达红海、马尔代夫居民岛都是 2.5–4 小时直飞的高性价比潜点，注意严格遵守深潜后 24 小时禁飞规范。</li>
+          <li><strong>OW → AOW → 沉船专长高性价比路线：</strong>① 先去<strong>埃及达哈卜</strong>用纯岸潜升级 <strong>AOW（€250–€350，2–3天/5潜，免船费性价比断层第一）</strong>；② 再到<strong>沙姆沙伊赫</strong>考 <strong>PADI 沉船专长（€250–€350）</strong>并刷世界前三二战沉船 SS Thistlegorm（约旦亚喀巴 Cedar Pride 岸潜约 350 JOD 为温和备选）；③ 持齐两证后再刷<strong>马尔代夫海峡放流、吉达 Ann Ann 大沉船、阿曼 84m 军舰与桑给巴尔深壁</strong>，并严守深潜后 24 小时禁飞规范。</li>
         </ul>
       </section>
     </div>
@@ -2012,7 +2093,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
   <script>
     // =====================================================================
     // 若要永久公开你的 GitHub Pages 打卡记录，替换下面两行后 git push 即可
@@ -2026,7 +2107,7 @@
     };
     // =====================================================================
 
-    const HOME_COORDS = [24.4539, 54.3773]; // Abu Dhabi
+    const HOME_COORDS = [24.4539, 54.3773]; // Abu Dhabi [lat, lng]
     const STORAGE_KEY = "auh_travel_atlas_v2";
     const SEASON_LABELS = {
       Q1: "1–3月 冬春",
@@ -2035,10 +2116,10 @@
       Q4: "10–12月 秋冬"
     };
     const REGION_VIEWS = {
-      global: { center: [31.5, 36], zoom: 3 },
-      europe: { center: [47.5, 13.5], zoom: 5 },
-      mena: { center: [33.5, 42.0], zoom: 5 },
-      io: { center: [-6.0, 48.0], zoom: 4 }
+      global: { center: [23.0, 36.0], zoom: 2.22 },
+      europe: { center: [48.0, 12.0], zoom: 3.6 },
+      mena: { center: [32.5, 43.0], zoom: 3.6 },
+      io: { center: [-6.0, 48.0], zoom: 2.75 }
     };
 
     const DESTINATIONS = [
@@ -2069,7 +2150,7 @@
         "tags": [
           "免签",
           "古文明",
-          "3-4天"
+          "短程特种兵"
         ],
         "summary": "古代世界七大奇迹唯一现存者吉萨金字塔、大埃及博物馆新馆与千年哈利利市集。",
         "why": "阿布扎比直飞开罗仅 4 小时，廉航往返经常 ¥1,500–2,000，是独行者练手「3夜4天低成本跨国短途」的终极范本。",
@@ -2186,8 +2267,8 @@
         "tags": [
           "申根",
           "避暑",
-          "徒步",
-          "7-9天"
+          "水",
+          "徒步"
         ],
         "summary": "冰火交织的外星星球：草帽山极光、瓦特纳蓝冰洞、杰古沙龙冰河湖与数百座瀑布火山。",
         "why": "全球治安第一的独行天花板！从阿布扎比经伦敦/法兰克福/哥本哈根一转仅约 10–11 小时即达雷克雅未克，比从国内动辄 20+ 小时转机省下整整一天体力，无论夏看午夜太阳还是冬钻天然蓝冰洞都无可替代。",
@@ -2218,7 +2299,12 @@
           "草帽山极光 (Kirkjufell)",
           "杰古沙龙冰河湖蓝冰",
           "斯科加瀑布 (Skógafoss)"
-        ]
+        ],
+        "diveNote": {
+          "badge": "Silfra 裂缝浮潜 / 干衣深潜",
+          "title": "欧亚与北美板块裂缝：100 米能见度冰川裂谷",
+          "detail": "<strong>OW 即可报干衣浮潜团</strong> 漂流在 100m 能见度的 Silfra 板块裂谷之间；若想水肺深潜则须提前持有 <strong>干衣专长 (Drysuit)</strong>，否则直接浮潜性价比最高。"
+        }
       },
       {
         "id": "jordan",
@@ -2248,8 +2334,9 @@
         "tags": [
           "免签",
           "古文明",
+          "水",
           "徒步",
-          "3-4天"
+          "短程特种兵"
         ],
         "summary": "世界新七大奇迹佩特拉玫瑰古城、《沙丘》火星沙漠星空营地与死海漂浮。",
         "why": "从国内飞约旦动辄 13–18 小时且机票昂贵；从阿布扎比直飞安曼仅 3 小时，用 4 天小长假就能集齐玫瑰古城、火星荒漠与地球最低点三大奇观。",
@@ -2278,7 +2365,12 @@
           "佩特拉卡兹尼玫瑰神殿",
           "瓦迪拉姆火星红沙漠",
           "死海盐晶海岸日落"
-        ]
+        ],
+        "diveNote": {
+          "badge": "沉船专长岸潜平替 · 亚喀巴",
+          "title": "顺路红海亚喀巴：温和不晕船的沉船专长备选地",
+          "detail": "若从瓦迪拉姆南下 1 小时加 2 天 <strong>亚喀巴 (Aqaba)</strong>，可岸潜/短船打卡 <strong>Cedar Pride 货轮（10–27m）+ 水下军事博物馆（坦克 / C-130 运输机 / 直升机）</strong>。水流平缓极易控中性浮力，PADI 沉船专长约 <strong>350 JOD（~¥3,500）</strong>；消费略高于埃及沙姆，但怕晕船的独行者用来考沉船专长或拿证后轻松 Fun Dive 体验极佳。"
+        }
       },
       {
         "id": "luxor",
@@ -2306,8 +2398,7 @@
         "ease": 4,
         "tags": [
           "免签",
-          "古文明",
-          "3-4天"
+          "古文明"
         ],
         "summary": "全球最大露天博物馆：帝王谷彩色法老陵墓、卡尔纳克巨柱神庙与全球最平价日出热气球。",
         "why": "已刷完开罗的话，把卢克索单独切片深度玩透！从阿布扎比无直飞 LXR 航班，但可走「AUH 飞开罗转内陆 1h 抵 LXR」或「AUH 直飞红海赫尔格达/索哈杰包车 2.5–3.5h」双方案，避开 10 小时夜火车折腾。",
@@ -2364,8 +2455,9 @@
         "ease": 5,
         "tags": [
           "免签",
-          "潜水",
-          "3-4天"
+          "水",
+          "旅居",
+          "短程特种兵"
         ],
         "summary": "OW 潜证平价圣地：红海玻璃水珊瑚墙、达哈卜蓝洞与峡谷岸潜，顺手升 AOW。",
         "why": "从迪拜直飞沙姆沙伊赫仅 3.5 小时，省去开罗往返 14 小时沙漠夜巴。达哈卜岸潜一潜仅约 ¥200–300，极具波西米亚数字游民氛围，性价比远超东南亚与大堡礁。",
@@ -2394,7 +2486,12 @@
           "红海金色日出海岸线",
           "通往达哈卜蓝洞的海岸公路",
           "拉斯穆罕默德玻璃水珊瑚礁"
-        ]
+        ],
+        "diveNote": {
+          "badge": "OW→AOW + 沉船专长首选",
+          "title": "全图鉴性价比之王：达哈卜升 AOW + 沙姆考沉船专长",
+          "detail": "<strong>第 1 站（OW→AOW）：</strong>达哈卜纯岸潜免船费，PADI AOW 全包约 <strong>€250–€350（2–3天/5潜，报名前确认是否含 €85 eLearning/制证费）</strong>，消费仅马代/欧洲一半，直接刷峡谷 Canyon 深潜与蓝洞周边；<strong>第 2 站（沉船专长）：</strong>拿完 AOW 后转场沙姆沙伊赫考 <strong>PADI 沉船潜水专长（€250–€350）</strong>，近海 Dunraven 练放线，再加一天船潜刷世界前三二战沉船 <strong>SS Thistlegorm（16–30m，一日两潜约 €180–€220）</strong>，一次或两次短程切片把两张核心证拉满。"
+        }
       },
       {
         "id": "cappadocia",
@@ -2423,8 +2520,7 @@
         "tags": [
           "免签",
           "古文明",
-          "徒步",
-          "3-4天"
+          "徒步"
         ],
         "summary": "地球上最具童话感的月球地貌：清晨百只热气球同时升空、千年洞穴酒店、地下城与红玫瑰谷徒步。",
         "why": "90 天免签加上阿联酋经安卡拉/伊斯坦布尔短转即达内夫谢希尔 (NAV) 或开塞利 (ASR)，3–4 天即可体验热气球、洞穴酒店与绝美火山岩峡谷徒步，把卡帕独立切片玩才不赶路。",
@@ -2480,8 +2576,7 @@
         "awe": 5,
         "ease": 4,
         "tags": [
-          "避暑",
-          "7-9天"
+          "避暑"
         ],
         "summary": "百万角马天河之渡、非洲五霸近距离游猎与乞力马扎罗雪山下的野生象群。",
         "why": "从中国飞东非往返机票常年 ¥8,000+ 且耗时 16–20 小时；阿布扎比/迪拜直飞内罗毕仅 5 小时，直接省下大几千机票和整两天舟车劳顿。",
@@ -2653,7 +2748,8 @@
         "tags": [
           "免签",
           "古文明",
-          "3-4天"
+          "旅居",
+          "短程特种兵"
         ],
         "summary": "左手欧洲右手亚洲的帝国之都：圣索菲亚穹顶、博斯普鲁斯渡轮日落与老城慢行。",
         "why": "中国普通护照享受 90 天免签（180天内累计），AUH 廉航直飞仅 4.5 小时，单拎 4 天慢逛这座跨洲历史名城不赶路最纯粹。",
@@ -2710,8 +2806,8 @@
         "ease": 4,
         "tags": [
           "申根",
-          "徒步",
-          "海岛"
+          "水",
+          "徒步"
         ],
         "summary": "跳过商业化的圣托里尼！克里特岛巴洛斯翡翠潟湖与萨马利亚峡谷徒步，叠加扎金索斯沉船湾与海蚀蓝洞。",
         "why": "希腊真正的自然天花板不在圣托里尼，而在克里特岛（欧洲最长峡谷 + 野生潟湖 + 威尼斯旧港）与扎金索斯（200 米白垩悬崖沉船湾）。阿布扎比直飞雅典 5 小时，50 分钟短飞即达双岛，避开邮轮人潮、独行性价比反而高三成。",
@@ -2741,7 +2837,12 @@
           "克里特岛巴洛斯 (Balos) 翡翠潟湖",
           "扎金索斯沉船湾碧蓝悬崖",
           "克里特干尼亚威尼斯旧港"
-        ]
+        ],
+        "diveNote": {
+          "badge": "水系封神 · AOW 可加刷水下溶洞",
+          "title": "零门槛跳海浮潜封神；AOW 可解锁克里特大象洞",
+          "detail": "巴洛斯潟湖、扎金索斯蓝洞与 Keri 悬崖浮潜跳水已值回票价；持有 <strong>AOW</strong> 可在干尼亚加刷 <strong>Elephant Cave 水下溶洞</strong>（钟乳石+水下化石）或扎金索斯 Keri 海蚀拱门。"
+        }
       },
       {
         "id": "socotra",
@@ -2768,9 +2869,8 @@
         "awe": 5,
         "ease": 2,
         "tags": [
-          "徒步",
-          "7-9天",
-          "稀缺孤品"
+          "稀缺孤品",
+          "徒步"
         ],
         "summary": "37% 独有物种的外星地貌孤岛：巨型伞状龙血树森林、贴海白沙丘与天然悬崖泳池。",
         "why": "地球上最难复制的外星孤岛秘境，而海湾地区正是前往索科特拉岛的唯一近距门户，趁在阿布扎比期间圆梦含金量拉满（综合门槛高但震撼度断层第一）。",
@@ -2829,7 +2929,8 @@
         "tags": [
           "免签",
           "徒步",
-          "3-4天"
+          "旅居",
+          "短程特种兵"
         ],
         "summary": "高加索雪峰、云端孤傲的圣三一教堂、8000 年陶罐红酒与极低物价，周末随时起飞。",
         "why": "Air Arabia Abu Dhabi 直飞第比利斯仅 3.5 小时且 30 天免签！综合震撼度虽略逊阿尔卑斯与冰岛，但性价比与便利度拉满——花 ¥3,500 玩出雪山质感，是阿布扎比周末说走就走的 A 级王者。",
@@ -2888,9 +2989,9 @@
         "ease": 5,
         "tags": [
           "免签",
-          "徒步",
           "避暑",
-          "3-4天"
+          "徒步",
+          "短程特种兵"
         ],
         "summary": "天山北麓的雪山绿城：恰伦红岩大峡谷、凯因迪湖水下森林、科尔赛翡翠湖与平价琼布拉克雪场。",
         "why": "阿布扎比 Etihad 与 Wizz/廉航系之外，Etihad 直飞阿拉木图 (ALA) 仅 4.5 小时且 <strong>30 天互免</strong>！把「美国大峡谷 + 瑞士雪山 + 冰川翡翠湖」打包在 4 天免签切片里，夏天凉爽避暑、冬天平价滑雪，全年能打。",
@@ -2948,8 +3049,7 @@
         "ease": 4,
         "tags": [
           "免签",
-          "徒步",
-          "7-9天"
+          "徒步"
         ],
         "summary": "世界级喜马拉雅雪山徒步起点：博卡拉费瓦湖、布恩山/Mardi Himal 日照金山与加德满都佛塔烟火。",
         "why": "Air Arabia Abu Dhabi <strong>AUH 直飞加德满都 (KTM) 仅 4.5 小时</strong>，且中国普通护照享<strong>免签证费旅游落地签</strong>！不用请 15 天假走 EBC，切片 6–8 天走布恩山 (Poon Hill) 或 Mardi Himal 轻徒步就能零距离仰望 8,000 米级雪峰，物价极低。",
@@ -3007,8 +3107,9 @@
         "ease": 4,
         "tags": [
           "申根",
+          "避暑",
           "徒步",
-          "避暑"
+          "旅居"
         ],
         "summary": "「大西洋夏威夷」：云海之上的 PR1 峰脊天梯、迷雾魔法古树林、悬崖水渠步道与火山天然海泳池。",
         "why": "近两年欧美徒步与独行圈爆火的欧洲隐藏王牌！全年 20°C 恒温如春，夏天完美逃离阿布扎比 48°C 酷热，物价只有冰岛与瑞士的一半，独行治安与徒步设施双满级。",
@@ -3067,7 +3168,7 @@
         "tags": [
           "免签",
           "古文明",
-          "7-9天"
+          "旅居"
         ],
         "summary": "北非色彩调色盘：撒哈拉红沙丘星空、蓝色山城舍夫沙万、菲斯染坊与马拉喀什夜市。",
         "why": "从国内飞摩洛哥单程动辄 18–24 小时；阿布扎比 Etihad 直飞卡萨布兰卡仅 8 小时且免签 90 天，用春假或开斋节一次走完最划算。",
@@ -3125,7 +3226,7 @@
         "tags": [
           "免签",
           "古文明",
-          "3-4天"
+          "短程特种兵"
         ],
         "summary": "丝绸之路蓝瓷建筑美学巅峰：雷吉斯坦广场夜灯、夏伊辛达琉璃长廊与千年布哈拉古城。",
         "why": "30 天互免签证生效！果断切掉路途偏远的希瓦，只刷最核心的撒马尔罕+布哈拉（两城高铁仅 1.5h），抓饭烤串人均 ¥25，性价比与视觉冲击力双绝。",
@@ -3242,7 +3343,8 @@
         "ease": 4,
         "tags": [
           "免签",
-          "3-4天"
+          "水",
+          "短程特种兵"
         ],
         "summary": "地中海最美沿海公路 D400、卡什果冻蓝海湾与费特希耶 2,000 米高空滑翔伞。",
         "why": "直接飞安塔利亚 (AYT) 跳过伊斯坦布尔，把土耳其最顶级的地中海绿松石海岸切片式玩透，免签加廉航性价比极高。",
@@ -3271,7 +3373,12 @@
           "D400 公路卡普塔什悬崖海滩",
           "费特希耶死海蓝白潟湖",
           "安塔利亚老城哈德良凯旋门"
-        ]
+        ],
+        "diveNote": {
+          "badge": "AOW 可刷卡什 C-47 飞机沉船",
+          "title": "D400 线卡什 (Kaş)：高性价比地中海沉船潜点",
+          "detail": "D400 海岸核心小镇 <strong>卡什 (Kaş)</strong> 是土耳其头号潜点，坐拥 <strong>C-47 军用运输机沉船（22m）</strong>、水下坦克与 25m 大峡谷。升级 <strong>AOW</strong> 后顺路花 ¥400–500 刷两潜性价比极高（比西欧便宜一半）。"
+        }
       },
       {
         "id": "seychelles",
@@ -3299,8 +3406,8 @@
         "ease": 4,
         "tags": [
           "免签",
-          "潜水",
-          "3-4天"
+          "水",
+          "短程特种兵"
         ],
         "summary": "亿年花岗岩巨石海滩、世界唯一海椰子森林、骑单车环岛偶遇百年野生巨型象龟。",
         "why": "从国内几乎无直飞且往返耗时 16 小时+；阿布扎比直飞马埃岛仅 4.5 小时！放弃一晚 ¥5,000 的奢华度假村，住本地民宿配渡轮跳岛，性价比大幅提升。",
@@ -3329,7 +3436,12 @@
           "拉迪格岛德阿让花岗岩海滩",
           "普拉兰岛拉齐奥白沙滩",
           "马埃岛巴耶拉扎尔果冻海"
-        ]
+        ],
+        "diveNote": {
+          "badge": "建议 AOW / 沉船后去",
+          "title": "AOW + 沉船解锁马埃岛 Ennerdale 沉船与花岗岩拱门",
+          "detail": "除顶级海滩浮潜外，马埃岛周边藏着 <strong>Ennerdale 补给舰沉船（30m）</strong>、Twin Barges 与巨型水下花岗岩隧道；建议升级 <strong>AOW + 沉船专长</strong> 后再去，玩法维度远超纯海岛发呆。"
+        }
       },
       {
         "id": "croatia",
@@ -3357,6 +3469,7 @@
         "ease": 4,
         "tags": [
           "申根",
+          "水",
           "徒步"
         ],
         "summary": "亚得里亚海红瓦海墙古城杜布罗夫尼克（君临城取景地）与十六湖翡翠瀑布群。",
@@ -3414,6 +3527,7 @@
         "ease": 4,
         "tags": [
           "申根",
+          "水",
           "徒步"
         ],
         "summary": "波西塔诺彩色悬崖、众神之路徒步与庞贝古城，或西西里陶尔米纳与埃特纳活火山。",
@@ -3469,8 +3583,8 @@
         "ease": 4,
         "tags": [
           "免签",
-          "潜水",
-          "3-4天"
+          "水",
+          "短程特种兵"
         ],
         "summary": "专为 OW 潜证定制的平价周末玩法：住居民岛出海追野生鲸鲨、魔鬼鱼与 3 公里拖尾白沙滩。",
         "why": "从阿布扎比/迪拜直飞马累仅 4 小时且 30 天免签！跳过万元水屋，花 ¥5,000 住潜点核心居民岛，每天下海看鲸鲨与锤头鲨，性价比极高。",
@@ -3499,7 +3613,12 @@
           "印度洋居民岛拖尾白沙滩",
           "南阿里环礁野生鲸鲨共游",
           "马代珊瑚环礁玻璃海"
-        ]
+        ],
+        "diveNote": {
+          "badge": "建议拿完 AOW 后再去",
+          "title": "强烈建议在埃及升完 AOW（30m）+ 高氧后再解锁",
+          "detail": "持 OW 仅限 18m 浅礁与浮潜看鲸鲨，会错过马代最顶级的 <strong>环礁海峡放流潜（Kandu，20–30m）</strong>——灰礁鲨群、鹰鳐、Manta 清洁站与虎鲨基本都在深流区，居民岛潜店对深流点普遍强制要求 <strong>AOW 证书</strong>。先去达哈卜低成本拿完 AOW 再飞马代，单潜含金量直接翻倍。"
+        }
       },
       {
         "id": "spain",
@@ -3527,7 +3646,8 @@
         "ease": 4,
         "tags": [
           "申根",
-          "古文明"
+          "古文明",
+          "水"
         ],
         "summary": "伊斯兰与欧洲美学交融巅峰：格拉纳达阿尔罕布拉宫、百米悬崖龙达古城，或直飞马略卡果冻海。",
         "why": "Etihad 从 AUH 直飞马德里/巴塞罗那，并于 6 月中至 9 月中运营帕尔马·马略卡 (PMI) 季节直飞（每周 3 班 A321LR），西欧物价最友好、独行社交氛围无敌。",
@@ -3583,8 +3703,7 @@
         "tags": [
           "免签",
           "避暑",
-          "潜水",
-          "3-4天"
+          "水"
         ],
         "summary": "单刷东非牛奶果冻海：4 天打卡白沙滩、石头城海鲜夜市与环礁追野生海豚。",
         "why": "迪拜 flydubai 直飞桑给巴尔 (ZNZ) 5.5 小时！单刷海岛比连 Safari 团便宜近三分之二，6–10 月正是桑岛干爽凉快的黄金避暑期。",
@@ -3613,7 +3732,12 @@
           "桑给巴尔农圭 (Nungwi) 白沙滩",
           "姆内姆巴 (Mnemba) 环礁珊瑚海",
           "石头城印度洋木帆船日落"
-        ]
+        ],
+        "diveNote": {
+          "badge": "建议 AOW 解锁深壁放流",
+          "title": "升级 AOW 后体验翻倍：Mnemba 环礁 Big Wall 深壁",
+          "detail": "OW 可玩 Mnemba 浅礁与海豚浮潜；拿完 <strong>AOW（30m）</strong> 才能下 <strong>Big Wall 与 Wattabomi 深壁放流</strong>，看大面海扇、拿破仑鱼与洄游远洋大货。"
+        }
       },
       {
         "id": "prague",
@@ -3640,8 +3764,7 @@
         "awe": 4,
         "ease": 4,
         "tags": [
-          "申根",
-          "3-4天"
+          "申根"
         ],
         "summary": "西欧一半物价的欧洲童话切片：查理大桥晨雾、CK 红瓦小镇与塔特拉雪山冰川湖。",
         "why": "Etihad 开通了 AUH 直飞布拉格 (PRG) 与华沙 (WAW) 航线，flydubai 也直飞布拉格和克拉科夫 (KRK)，是申根区最易实现低预算高质感的短途之选。",
@@ -3697,7 +3820,7 @@
           "免签",
           "避暑",
           "徒步",
-          "3-4天"
+          "短程特种兵"
         ],
         "summary": "免签版瑞士平替：20°C 云海高山木屋、乌宗湖松林倒影与绝壁苏梅拉修道院。",
         "why": "如果夏天不想办申根签，又想 4 小时逃离阿布扎比 48°C 酷暑，Air Arabia Abu Dhabi 直飞特拉布宗 (TZX) 加 90 天免签就是最省心的绿肺避暑切片。",
@@ -3755,7 +3878,7 @@
         "tags": [
           "免签",
           "古文明",
-          "3-4天"
+          "短程特种兵"
         ],
         "summary": "世界首个基督教古国：深坑修道院拍圣山亚拉腊同框、悬崖修道院与世界最长高山缆车。",
         "why": "从中国几乎无直飞航线；阿布扎比 Air Arabia 直飞埃里温仅 3 小时且 90 天免签，周末花 ¥3,000 就能体验沧桑静谧的高加索秘境。",
@@ -3813,7 +3936,7 @@
         "ease": 5,
         "tags": [
           "免签",
-          "3-4天"
+          "短程特种兵"
         ],
         "summary": "里海边的火焰塔、扎哈流线型文化中心、丝路古城墙与冬季高加索平价滑雪场。",
         "why": "30 天互免签证生效！AUH 直飞 3 小时说走就走，周末散心拍现代建筑大片或冬天去沙赫达格平价滑雪都很舒适。",
@@ -3872,7 +3995,9 @@
         "tags": [
           "免签",
           "避暑",
-          "3-4天"
+          "水",
+          "徒步",
+          "短程特种兵"
         ],
         "summary": "剔除与阿联酋重合的荒漠，仅保留翡翠峡谷洞穴泳池、太阳山绝壁步道与 7–8 月季风绿草原。",
         "why": "就在阿布扎比家门口（随时可周末出发），作为不占用大假额度的放风后花园，只挑最有差异化的碧水峡谷与夏季季风绿意。",
@@ -3899,7 +4024,12 @@
           "瓦迪沙布 (Wadi Shab) 翡翠峡谷",
           "阿曼太阳山大峡谷绝壁",
           "塞拉莱季风季 Wadi Darbat 瀑布"
-        ]
+        ],
+        "diveNote": {
+          "badge": "AOW + 沉船可刷 84m 军舰",
+          "title": "阿布扎比家门口沉船练手地：Al Munassir 退役军舰",
+          "detail": "Daymaniyat 群岛 OW 即可浮潜/浅潜看海龟与鲸鲨；升级 <strong>AOW + 沉船专长</strong> 后，周末飞 1.5h 到马斯喀特 Bandar Khayran 即可打卡 <strong>84 米海军军舰沉船 Al Munassir（25–30m，直立完整、鱼群遮天）</strong>，非常适合拿证后低成本刷沉船瓶数。"
+        }
       },
       {
         "id": "saudi",
@@ -3926,8 +4056,8 @@
         "awe": 4,
         "ease": 5,
         "tags": [
-          "潜水",
-          "3-4天"
+          "水",
+          "短程特种兵"
         ],
         "summary": "仅保留最具辨识度的纳巴泰千年石墓城 AlUla 或顺路吉达原生态红海深潜。",
         "why": "沙特大部荒漠与阿联酋重合度高故列为 B 级备选；但若后续经吉达中转或周末 2.5 小时闪现，用 GCC 居民 1 年多次电子签把 AlUla 和吉达红海玩透非常顺路。",
@@ -3954,7 +4084,12 @@
           "埃尔奥拉 (AlUla) 纳巴泰石墓群",
           "大象岩红岩荒漠暮色",
           "吉达 Al-Balad 千年木格窗老城"
-        ]
+        ],
+        "diveNote": {
+          "badge": "建议 AOW + 沉船专长后去",
+          "title": "拿齐 AOW + 沉船专长后必刷：吉达 Ann Ann 大沉船",
+          "detail": "吉达红海最硬核的潜点是 <strong>Ann Ann 沉船（18–32m，红海最完整大型沉船之一）</strong> 与 Boiler Wreck，外礁深壁可遇锤头鲨与大鱼风暴。深水段与沉船结构探索必须依赖 <strong>AOW + 沉船专长</strong>，建议在埃及考完两张证再趁周末 2.5h 直飞刷船。"
+        }
       },
       {
         "id": "southafrica",
@@ -3982,7 +4117,7 @@
         "ease": 3,
         "tags": [
           "徒步",
-          "15天+"
+          "旅居"
         ],
         "summary": "景观密度极高且汇率友好：桌山、好望角野生企鹅、花园大道自驾与克鲁格游猎。",
         "why": "从中国飞开普敦需折腾 18–22 小时；从阿联酋直飞 9 小时且<strong>仅差 2 小时几乎零时差</strong>，南非兰特汇率让开普敦吃顶级牛排喝红酒只需欧美一半价。",
@@ -4038,7 +4173,7 @@
         "awe": 5,
         "ease": 2,
         "tags": [
-          "15天+"
+          "旅居"
         ],
         "summary": "地球上最荒凉极致的摄影孤品：900 年枯树死亡谷、300 米红沙丘、大西洋倒沙入海与埃托沙水塘野生动物。",
         "why": "从国内去纳米比亚动辄转机 25 小时+；从阿联酋经约堡/亚的斯亚贝巴一转约 11 小时直抵温得和克 (WDH)，且几乎零时差！趁有两周长假拼 4x4 越野环线，视觉震撼度直逼外星球。",
@@ -4095,7 +4230,8 @@
         "ease": 4,
         "tags": [
           "免签",
-          "15天+"
+          "水",
+          "旅居"
         ],
         "summary": "欧洲山海颜值配东南亚物价：波黑莫斯塔尔、黑山科托尔峡湾与阿尔巴尼亚果冻海。",
         "why": "无需单独为四国办签证也能玩转顶级欧洲！适合有两周空档且预算敏感时慢游，咖啡 ¥10、海景民宿 ¥200，性价比吊打西欧。",
@@ -4151,7 +4287,7 @@
         "tags": [
           "免签",
           "古文明",
-          "15天+"
+          "旅居"
         ],
         "summary": "希腊蓝白 + 摩洛哥老城 + 古罗马斗兽场三合一的超低物价北非慢度假。",
         "why": "从国内飞极度冷门绕路；从阿联酋飞 7 小时即达且 90 天免签！物价亲民到惊人，慢玩半个月甚至比西欧玩 4 天还省钱。",
@@ -4208,8 +4344,8 @@
         "ease": 5,
         "tags": [
           "免签",
-          "潜水",
-          "15天+"
+          "水",
+          "旅居"
         ],
         "summary": "远程写论文与海边慢旅天花板：平价学冲浪、高山茶园火车、米瑞莎追蓝鲸与雅拉寻豹。",
         "why": "中国公民享<strong>免费 30 天双次入境 ETA</strong>（须提前在线申请获批），AUH 坐 Air Arabia 直飞科伦坡 4.5h 往返常仅 AED 600–900，在南部海边边写论文边冲浪待三周比留在阿布扎比还省钱。",
@@ -4236,7 +4372,12 @@
           "埃拉 (Ella) 茶园高山九孔桥",
           "天空之城狮子岩 (Sigiriya)",
           "米瑞莎椰林日落与冲浪海岸"
-        ]
+        ],
+        "diveNote": {
+          "badge": "AOW + 沉船解锁科伦坡沉船群",
+          "title": "西南岸冲浪零门槛；AOW + 沉船可刷历史沉船",
+          "detail": "Weligama 学冲浪与浮潜无需潜证；若旅居期间打算去科伦坡/希克杜沃刷 <strong>Conch 油轮 / Cargo 货轮等 20–30m 历史沉船</strong>（东岸亭可马里更有二战航母 HMS Hermes 进阶深潜），建议先在红海拿齐 <strong>AOW + 沉船专长</strong>。"
+        }
       }
     ];
 
@@ -4273,7 +4414,11 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
-    // ================= GEO MATH & CURVED ARCS =================
+    // ================= GEO MATH & TRUE SPHERICAL GREAT-CIRCLE ARCS =================
+    function toLngLat(c) {
+      return [c[1], c[0]];
+    }
+
     function haversineKm(c1, c2) {
       const R = 6371;
       const toRad = d => d * Math.PI / 180;
@@ -4283,65 +4428,120 @@
       return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    function buildCurvedArc(from, to, steps = 28) {
+    // True spherical great-circle interpolation (SLERP on unit sphere -> returns [lat, lng] points)
+    function buildCurvedArc(from, to, steps = 36) {
+      const toRad = d => d * Math.PI / 180;
+      const toDeg = r => r * 180 / Math.PI;
+      const lat1 = toRad(from[0]), lon1 = toRad(from[1]);
+      const lat2 = toRad(to[0]), lon2 = toRad(to[1]);
+
+      const x1 = Math.cos(lat1) * Math.cos(lon1), y1 = Math.cos(lat1) * Math.sin(lon1), z1 = Math.sin(lat1);
+      const x2 = Math.cos(lat2) * Math.cos(lon2), y2 = Math.cos(lat2) * Math.sin(lon2), z2 = Math.sin(lat2);
+      const dot = Math.max(-1, Math.min(1, x1 * x2 + y1 * y2 + z1 * z2));
+      const omega = Math.acos(dot);
+
       const pts = [];
-      const midLat = (from[0] + to[0]) / 2;
-      const midLng = (from[1] + to[1]) / 2;
-      const dx = to[1] - from[1];
-      const dy = to[0] - from[0];
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      const lift = Math.min(dist * 0.16, 8);
-      const ctrlLat = midLat + lift;
-      const ctrlLng = midLng;
       for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const lat = (1 - t) * (1 - t) * from[0] + 2 * (1 - t) * t * ctrlLat + t * t * to[0];
-        const lng = (1 - t) * (1 - t) * from[1] + 2 * (1 - t) * t * ctrlLng + t * t * to[1];
-        pts.push([lat, lng]);
+        const f = i / steps;
+        if (omega < 1e-6) {
+          pts.push([from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f]);
+          continue;
+        }
+        const sinO = Math.sin(omega);
+        const a = Math.sin((1 - f) * omega) / sinO;
+        const b = Math.sin(f * omega) / sinO;
+        const x = a * x1 + b * x2;
+        const y = a * y1 + b * y2;
+        const z = a * z1 + b * z2;
+        const lat = toDeg(Math.atan2(z, Math.sqrt(x * x + y * y)));
+        const lon = toDeg(Math.atan2(y, x));
+        pts.push([lat, lon]);
       }
       return pts;
     }
 
-    // ================= LEAFLET MAP (100% 免 API Key、无水印 Esri 双层调色底图 + 离线矢量兜底) =================
-    const BASEMAP_STORAGE_KEY = "auh_travel_atlas_basemap_v3";
-    const ESRI_BOUNDARY_LABELS = {
-      url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-      options: { maxZoom: 18, pane: "labelPane", opacity: 0.68 }
-    };
+    function buildGeodesicLngLat(from, to, steps = 36) {
+      return buildCurvedArc(from, to, steps).map(toLngLat);
+    }
+
+    // ================= MAPLIBRE 3D GLOBE ENGINE (真实比例球形地球 · 100% 免 API Key) =================
+    const BASEMAP_STORAGE_KEY = "auh_travel_atlas_basemap_v4";
+    const PROJECTION_STORAGE_KEY = "auh_travel_atlas_proj_v1";
+    const ESRI_BOUNDARY_LABELS_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
+    const ESRI_DARK_LABELS_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+
     const BASEMAPS = [
       {
         id: "night_sat",
         name: "暗夜卫星",
-        url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        options: { attribution: "&copy; Esri, Maxar, Earthstar Geographics", maxZoom: 18 },
-        labels: ESRI_BOUNDARY_LABELS
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        maxzoom: 17,
+        attribution: "© Esri, Maxar, Earthstar Geographics",
+        paint: {
+          "raster-brightness-min": 0.0,
+          "raster-brightness-max": 0.62,
+          "raster-contrast": 0.22,
+          "raster-saturation": -0.16,
+          "raster-hue-rotate": -4
+        },
+        labelsUrl: ESRI_BOUNDARY_LABELS_URL,
+        labelsOpacity: 0.78
       },
       {
         id: "dark_relief",
         name: "山海地形",
-        url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}",
-        options: { attribution: "&copy; Esri, US National Park Service", maxZoom: 8 },
-        labels: ESRI_BOUNDARY_LABELS
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}"],
+        maxzoom: 8,
+        attribution: "© Esri, US National Park Service",
+        paint: {
+          "raster-brightness-min": 0.0,
+          "raster-brightness-max": 0.66,
+          "raster-contrast": 0.18,
+          "raster-saturation": -0.14,
+          "raster-hue-rotate": -6
+        },
+        labelsUrl: ESRI_BOUNDARY_LABELS_URL,
+        labelsOpacity: 0.80
       },
       {
         id: "midnight_navy",
         name: "深蓝航图",
-        url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-        options: { attribution: "&copy; Esri, HERE, Garmin", maxZoom: 16 },
-        labels: null
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
+        maxzoom: 16,
+        attribution: "© Esri, HERE, Garmin",
+        paint: {
+          "raster-brightness-min": 0.04,
+          "raster-brightness-max": 0.96,
+          "raster-contrast": 0.14,
+          "raster-saturation": 0.15
+        },
+        labelsUrl: ESRI_DARK_LABELS_URL,
+        labelsOpacity: 0.88
       },
       {
         id: "natgeo",
         name: "国家地理",
-        url: "https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}",
-        options: { attribution: "&copy; Esri, National Geographic", maxZoom: 16 },
-        labels: null
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}"],
+        maxzoom: 16,
+        attribution: "© Esri, National Geographic",
+        paint: {
+          "raster-brightness-min": 0.0,
+          "raster-brightness-max": 0.95,
+          "raster-contrast": 0.05,
+          "raster-saturation": 0.04
+        },
+        labelsUrl: null,
+        labelsOpacity: 0
       },
       {
         id: "offline",
         name: "离线矢量",
-        url: null,
-        labels: null
+        tiles: null,
+        maxzoom: 8,
+        attribution: "Offline Vector Globe",
+        paint: {},
+        labelsUrl: null,
+        labelsOpacity: 0
       }
     ];
 
@@ -4364,49 +4564,137 @@
     ];
 
     let activeBasemapIdx = 0;
-    let currentTileLayer = null;
-    let currentLabelLayer = null;
-    let tileErrorCount = 0;
-    let tileLoadedOnce = false;
+    let projectionMode = "globe";
+    let mapReady = false;
+    let mapMarkers = [];
+    let activePopup = null;
+    let activePopupId = null;
+    let hoverTooltip = null;
+    let pendingRenderArgs = null;
 
-    function buildOfflineVectorLayer() {
-      const group = L.layerGroup();
+    function buildOfflineGeoJSON() {
+      const graticuleFeatures = [];
       for (let lat = -60; lat <= 80; lat += 20) {
-        L.polyline([[lat, -180], [lat, 180]], {
-          pane: "offlinePane",
-          color: "#1e293b", weight: 0.7, opacity: 0.55, dashArray: "3 5", interactive: false
-        }).addTo(group);
+        const ring = [];
+        for (let lng = -180; lng <= 180; lng += 10) ring.push([lng, lat]);
+        graticuleFeatures.push({ type: "Feature", geometry: { type: "LineString", coordinates: ring }, properties: {} });
       }
-      for (let lng = -160; lng <= 180; lng += 30) {
-        L.polyline([[-80, lng], [85, lng]], {
-          pane: "offlinePane",
-          color: "#1e293b", weight: 0.7, opacity: 0.55, dashArray: "3 5", interactive: false
-        }).addTo(group);
+      for (let lng = -180; lng < 180; lng += 30) {
+        const ring = [];
+        for (let lat = -80; lat <= 80; lat += 10) ring.push([lng, lat]);
+        graticuleFeatures.push({ type: "Feature", geometry: { type: "LineString", coordinates: ring }, properties: {} });
       }
-      WORLD_LAND_POLYGONS.forEach(poly => {
-        L.polygon(poly, {
-          pane: "offlinePane",
-          color: "#2b4570", weight: 1.1, opacity: 0.85,
-          fillColor: "#0e1a30", fillOpacity: 0.92, interactive: false
-        }).addTo(group);
+      const landFeatures = WORLD_LAND_POLYGONS.map(poly => {
+        const ring = poly.map(toLngLat);
+        ring.push(ring[0]);
+        return { type: "Feature", geometry: { type: "Polygon", coordinates: [ring] }, properties: {} };
       });
-      return group;
+      return {
+        graticule: { type: "FeatureCollection", features: graticuleFeatures },
+        land: { type: "FeatureCollection", features: landFeatures }
+      };
+    }
+
+    function buildGlobeBaseStyle() {
+      const offline = buildOfflineGeoJSON();
+      return {
+        version: 8,
+        projection: { type: projectionMode },
+        sky: {
+          "sky-color": "#040812",
+          "sky-horizon-blend": 0.45,
+          "horizon-color": "#1a3b68",
+          "horizon-fog-blend": 0.52,
+          "fog-color": "#081428",
+          "fog-ground-blend": 0.14,
+          "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.85, 4.5, 0.4, 6.5, 0]
+        },
+        sources: {
+          "offline-graticule": { type: "geojson", data: offline.graticule },
+          "offline-land": { type: "geojson", data: offline.land },
+          "flight-arcs": { type: "geojson", data: { type: "FeatureCollection", features: [] } }
+        },
+        layers: [
+          {
+            id: "ocean-bg",
+            type: "background",
+            paint: { "background-color": "#071122" }
+          },
+          {
+            id: "offline-graticule-line",
+            type: "line",
+            source: "offline-graticule",
+            paint: { "line-color": "#1e3250", "line-width": 0.7, "line-opacity": 0.5 }
+          },
+          {
+            id: "offline-land-fill",
+            type: "fill",
+            source: "offline-land",
+            paint: { "fill-color": "#0e1c34", "fill-opacity": 0.94 }
+          },
+          {
+            id: "offline-land-outline",
+            type: "line",
+            source: "offline-land",
+            paint: { "line-color": "#2b4a78", "line-width": 1.0, "line-opacity": 0.85 }
+          },
+          {
+            id: "arcs-todo",
+            type: "line",
+            source: "flight-arcs",
+            filter: ["==", ["get", "visited"], false],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": 1.35,
+              "line-opacity": 0.44,
+              "line-dasharray": [3, 4]
+            }
+          },
+          {
+            id: "arcs-visited-glow",
+            type: "line",
+            source: "flight-arcs",
+            filter: ["==", ["get", "visited"], true],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": "#10b981",
+              "line-width": 7,
+              "line-opacity": 0.24,
+              "line-blur": 3
+            }
+          },
+          {
+            id: "arcs-visited",
+            type: "line",
+            source: "flight-arcs",
+            filter: ["==", ["get", "visited"], true],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": "#10b981",
+              "line-width": 2.6,
+              "line-opacity": 0.96
+            }
+          },
+          {
+            id: "arcs-hover",
+            type: "line",
+            source: "flight-arcs",
+            filter: ["==", ["get", "id"], ""],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": 3.4,
+              "line-opacity": 0.98
+            }
+          }
+        ]
+      };
     }
 
     function applyBasemap(idx, isAutoFallback = false) {
       activeBasemapIdx = idx % BASEMAPS.length;
       const bm = BASEMAPS[activeBasemapIdx];
-      tileErrorCount = 0;
-      tileLoadedOnce = false;
-
-      if (currentTileLayer) {
-        map.removeLayer(currentTileLayer);
-        currentTileLayer = null;
-      }
-      if (currentLabelLayer) {
-        map.removeLayer(currentLabelLayer);
-        currentLabelLayer = null;
-      }
 
       const mapEl = document.getElementById("world-map");
       const heroEl = document.getElementById("top");
@@ -4422,25 +4710,53 @@
         btn.innerHTML = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>底图: ${bm.name}`;
       }
 
-      if (!bm.url) {
-        if (isAutoFallback) showToast("在线瓦片暂不可用，已切换为离线矢量底图");
+      if (!map || !mapReady) return;
+
+      // Remove previous raster basemap layers & sources cleanly
+      ["basemap-labels-layer", "basemap-base-layer"].forEach(lid => {
+        if (map.getLayer(lid)) map.removeLayer(lid);
+      });
+      ["basemap-labels-src", "basemap-base-src"].forEach(sid => {
+        if (map.getSource(sid)) map.removeSource(sid);
+      });
+
+      const oceanColor = bm.id === "natgeo" ? "#77a9cb" : (bm.id === "midnight_navy" ? "#0b1424" : "#071122");
+      if (map.getLayer("ocean-bg")) {
+        map.setPaintProperty("ocean-bg", "background-color", oceanColor);
+      }
+
+      if (!bm.tiles) {
+        if (isAutoFallback) showToast("在线瓦片暂不可用，已切换为离线矢量地球");
         return;
       }
 
-      currentTileLayer = L.tileLayer(bm.url, bm.options);
-      currentTileLayer.on("tileload", () => { tileLoadedOnce = true; });
-      currentTileLayer.on("tileerror", () => {
-        tileErrorCount++;
-        if (!tileLoadedOnce && tileErrorCount >= 4) {
-          const nextIdx = activeBasemapIdx + 1;
-          if (nextIdx < BASEMAPS.length) applyBasemap(nextIdx, true);
-        }
+      map.addSource("basemap-base-src", {
+        type: "raster",
+        tiles: bm.tiles,
+        tileSize: 256,
+        maxzoom: bm.maxzoom,
+        attribution: bm.attribution
       });
-      currentTileLayer.addTo(map);
+      map.addLayer({
+        id: "basemap-base-layer",
+        type: "raster",
+        source: "basemap-base-src",
+        paint: bm.paint || {}
+      }, "arcs-todo");
 
-      if (bm.labels) {
-        currentLabelLayer = L.tileLayer(bm.labels.url, bm.labels.options);
-        currentLabelLayer.addTo(map);
+      if (bm.labelsUrl) {
+        map.addSource("basemap-labels-src", {
+          type: "raster",
+          tiles: [bm.labelsUrl],
+          tileSize: 256,
+          maxzoom: 17
+        });
+        map.addLayer({
+          id: "basemap-labels-layer",
+          type: "raster",
+          source: "basemap-labels-src",
+          paint: { "raster-opacity": bm.labelsOpacity }
+        }, "arcs-todo");
       }
 
       if (isAutoFallback) showToast(`底图已自动切换至「${bm.name}」`);
@@ -4453,11 +4769,49 @@
       showToast(`已切换底图：${BASEMAPS[next].name}`);
     }
 
+    function updateProjectionBtnUI() {
+      const btn = document.getElementById("proj-toggle-btn");
+      if (!btn) return;
+      const isGlobe = projectionMode === "globe";
+      btn.setAttribute("aria-pressed", String(isGlobe));
+      btn.innerHTML = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>投影: ${isGlobe ? "3D地球" : "平面"}`;
+    }
+
+    function syncAllMarkerPositions() {
+      if (!map) return;
+      mapMarkers.forEach((m) => m.setLngLat(m.getLngLat()));
+      if (activePopup && activePopup.isOpen()) {
+        activePopup.setLngLat(activePopup.getLngLat());
+      }
+    }
+
+    function toggleProjection() {
+      if (!map || !mapReady) return;
+      projectionMode = projectionMode === "globe" ? "mercator" : "globe";
+      try { localStorage.setItem(PROJECTION_STORAGE_KEY, projectionMode); } catch (_) {}
+      if (typeof map.setProjection === "function") {
+        map.setProjection({ type: projectionMode });
+      }
+      requestAnimationFrame(() => {
+        if (!map) return;
+        map.jumpTo({
+          center: map.getCenter(),
+          zoom: map.getZoom(),
+          bearing: map.getBearing(),
+          pitch: map.getPitch()
+        });
+        syncAllMarkerPositions();
+        map.triggerRepaint();
+      });
+      updateProjectionBtnUI();
+      showToast(projectionMode === "globe" ? "已切换为真实比例 3D 球形地球" : "已切换为平面投影视图");
+    }
+
     function toggleWheelZoom() {
       if (!map) return;
       wheelZoomEnabled = !wheelZoomEnabled;
-      if (wheelZoomEnabled) map.scrollWheelZoom.enable();
-      else map.scrollWheelZoom.disable();
+      if (wheelZoomEnabled) map.scrollZoom.enable();
+      else map.scrollZoom.disable();
 
       const btn = document.getElementById("wheel-toggle-btn");
       if (btn) {
@@ -4474,42 +4828,23 @@
         b.classList.toggle("active", b.dataset.region === regionKey);
       });
       const v = REGION_VIEWS[regionKey];
-      const zoom = regionKey === "global" && window.innerWidth < 720 ? 2 : v.zoom;
-      map.flyTo(v.center, zoom, { duration: 0.9 });
+      const zoom = regionKey === "global" && window.innerWidth < 720 ? 1.15 : v.zoom;
+      const rightPad = window.innerWidth > 960 && !document.getElementById("panorama-roster").classList.contains("collapsed") ? 280 : 0;
+      map.flyTo({
+        center: toLngLat(v.center),
+        zoom,
+        padding: { top: 64, bottom: 72, left: 24, right: rightPad },
+        duration: 950,
+        essential: true
+      });
     }
 
     function initMap() {
-      map = L.map("world-map", {
-        center: REGION_VIEWS.global.center,
-        zoom: window.innerWidth < 720 ? 2 : REGION_VIEWS.global.zoom,
-        zoomSnap: 1,
-        minZoom: 2,
-        maxZoom: 11,
-        zoomControl: false,
-        scrollWheelZoom: false,
-        worldCopyJump: true
-      });
-      L.control.zoom({ position: "bottomleft" }).addTo(map);
-
-      // Ctrl/Meta + 滚轮随时临时缩放地图，不影响普通页面向下滚动
-      const mapEl = document.getElementById("world-map");
-      mapEl.addEventListener("wheel", (e) => {
-        if ((e.ctrlKey || e.metaKey) && !wheelZoomEnabled) {
-          e.preventDefault();
-          if (e.deltaY < 0) map.zoomIn();
-          else map.zoomOut();
-        }
-      }, { passive: false });
-
-      const offlinePane = map.createPane("offlinePane");
-      offlinePane.style.zIndex = 150;
-      offlinePane.style.pointerEvents = "none";
-
-      const labelPane = map.createPane("labelPane");
-      labelPane.style.zIndex = 220;
-      labelPane.style.pointerEvents = "none";
-
-      buildOfflineVectorLayer().addTo(map);
+      try {
+        const savedProj = localStorage.getItem(PROJECTION_STORAGE_KEY);
+        if (savedProj === "globe" || savedProj === "mercator") projectionMode = savedProj;
+      } catch (_) {}
+      updateProjectionBtnUI();
 
       let initialIdx = 0;
       try {
@@ -4518,112 +4853,227 @@
         if (found >= 0) initialIdx = found;
       } catch (_) {}
 
-      applyBasemap(initialIdx, false);
-      layerGroup = L.layerGroup().addTo(map);
+      const isNarrow = window.innerWidth < 720;
+      const rightPad = window.innerWidth > 960 ? 280 : 0;
+
+      map = new maplibregl.Map({
+        container: "world-map",
+        style: buildGlobeBaseStyle(),
+        center: toLngLat(REGION_VIEWS.global.center),
+        zoom: isNarrow ? 1.15 : REGION_VIEWS.global.zoom,
+        minZoom: 0.9,
+        maxZoom: 12,
+        pitch: 0,
+        bearing: 0,
+        attributionControl: false,
+        dragRotate: true,
+        touchPitch: false,
+        canvasContextAttributes: { antialias: true }
+      });
+
+      map.scrollZoom.disable();
+      map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), "bottom-left");
+      map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
+
+      // Ctrl/Meta + 滚轮随时临时缩放地球，不影响普通页面向下滚动
+      const mapEl = document.getElementById("world-map");
+      mapEl.addEventListener("wheel", (e) => {
+        if ((e.ctrlKey || e.metaKey) && !wheelZoomEnabled) {
+          e.preventDefault();
+          if (e.deltaY < 0) map.zoomIn({ duration: 220 });
+          else map.zoomOut({ duration: 220 });
+        }
+      }, { passive: false });
+
+      hoverTooltip = new maplibregl.Popup({
+        closeButton: false,
+        closeOnClick: false,
+        offset: 16,
+        className: "atlas-tooltip-popup"
+      });
+
+      map.on("load", () => {
+        mapReady = true;
+        if (typeof map.setProjection === "function") {
+          try { map.setProjection({ type: projectionMode }); } catch (_) {}
+        }
+        if (rightPad > 0) {
+          map.setPadding({ top: 64, bottom: 72, left: 24, right: rightPad });
+        }
+        applyBasemap(initialIdx, false);
+        if (pendingRenderArgs) {
+          const args = pendingRenderArgs;
+          pendingRenderArgs = null;
+          renderMap(args.list, args.reopenId);
+        } else {
+          renderMap(getFilteredList());
+        }
+      });
     }
 
     function highlightArc(id, active) {
-      const d = DESTINATIONS.find(x => x.id === id);
-      if (!d || !d._arc) return;
+      if (!map || !mapReady || !map.getLayer("arcs-hover")) return;
+      map.setFilter("arcs-hover", ["==", ["get", "id"], active ? id : ""]);
+    }
+
+    function openMarkerPopup(d) {
+      if (!map || !mapReady) return;
+      if (hoverTooltip) hoverTooltip.remove();
+      if (activePopup) activePopup.remove();
+
       const isVisited = !!state.visited[d.id];
-      if (active) {
-        d._arc.setStyle({ weight: 3.2, opacity: 0.98 });
-        if (d._arc.bringToFront) d._arc.bringToFront();
-      } else {
-        d._arc.setStyle({ weight: isVisited ? 2.6 : 1.15, opacity: isVisited ? 0.92 : 0.34 });
-      }
+      const popupHtml = `
+        <div class="popup-img-wrap">
+          <img class="popup-img" src="${d.img}" alt="${escapeHtml(d.name)}" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+        </div>
+        <div class="popup-body">
+          <div class="popup-kicker">${d.tier}级 · AUH → ${d.iata} · 约 ${d.flightHrs}h</div>
+          <div class="popup-title">${escapeHtml(d.name)}</div>
+          <div class="popup-sub">${d.duration} · ${d.budget} · ${d.bestTime}</div>
+          <div class="popup-actions">
+            <button type="button" class="popup-btn toggle ${isVisited ? "is-done" : ""}" onclick="toggleVisited('${d.id}', true)">
+              ${isVisited ? "✓ 已去过" : "标记去过"}
+            </button>
+            <button type="button" class="popup-btn guide" onclick="openGuideModal('${d.id}')">深度攻略</button>
+          </div>
+        </div>
+      `;
+
+      activePopupId = d.id;
+      activePopup = new maplibregl.Popup({
+        offset: 16,
+        maxWidth: "272px",
+        className: "atlas-card-popup"
+      })
+        .setLngLat(toLngLat(d.coords))
+        .setHTML(popupHtml)
+        .addTo(map);
+
+      activePopup.on("close", () => {
+        if (activePopupId === d.id) {
+          activePopupId = null;
+          activePopup = null;
+        }
+      });
+    }
+
+    function openHomePopup() {
+      if (!map || !mapReady) return;
+      if (hoverTooltip) hoverTooltip.remove();
+      if (activePopup) activePopup.remove();
+      const visitedCount = DESTINATIONS.filter(d => state.visited[d.id]).length;
+      activePopupId = "__home__";
+      activePopup = new maplibregl.Popup({
+        offset: 16,
+        maxWidth: "260px",
+        className: "atlas-card-popup"
+      })
+        .setLngLat(toLngLat(HOME_COORDS))
+        .setHTML(`<div class="popup-body"><div class="popup-kicker">HOME BASE · AUH</div><div class="popup-title">阿布扎比大本营</div><div class="popup-sub" style="margin-bottom:0;">欧亚非航线枢纽起点 · 已点亮 ${visitedCount} / ${DESTINATIONS.length} 条大圆航迹</div></div>`)
+        .addTo(map);
     }
 
     function renderMap(list, reopenId = null) {
-      if (!map || !layerGroup) return;
-
-      // Remember open popup before rebuild so toggling visited doesn't abruptly dismiss it
-      let openId = reopenId;
-      if (!openId) {
-        const opened = DESTINATIONS.find(d => d._marker && d._marker.isPopupOpen && d._marker.isPopupOpen());
-        if (opened) openId = opened.id;
+      if (!map) return;
+      if (!mapReady) {
+        pendingRenderArgs = { list, reopenId };
+        return;
       }
 
-      DESTINATIONS.forEach(d => {
-        d._marker = null;
-        d._arc = null;
-      });
-      layerGroup.clearLayers();
+      const openId = reopenId || (activePopupId && activePopupId !== "__home__" ? activePopupId : null);
 
-      const visitedCount = DESTINATIONS.filter(d => state.visited[d.id]).length;
-      const homeIcon = L.divIcon({
-        className: "",
-        html: `<div class="home-marker" title="阿布扎比大本营 (AUH)">✦</div>`,
-        iconSize: [24, 24],
-        iconAnchor: [12, 12]
-      });
-      L.marker(HOME_COORDS, { icon: homeIcon, zIndexOffset: 1000 })
-        .bindPopup(`<div class="popup-body"><div class="popup-kicker">HOME BASE · AUH</div><div class="popup-title">阿布扎比大本营</div><div class="popup-sub" style="margin-bottom:0;">欧亚非航线枢纽起点 · 已点亮 ${visitedCount} / ${DESTINATIONS.length} 条航迹</div></div>`)
-        .addTo(layerGroup);
+      mapMarkers.forEach(mk => mk.remove());
+      mapMarkers = [];
+      if (hoverTooltip) hoverTooltip.remove();
+      if (activePopup) {
+        activePopup.remove();
+        activePopup = null;
+        activePopupId = null;
+      }
 
+      DESTINATIONS.forEach(d => { d._marker = null; });
+
+      // Update GPU spherical great-circle flight arcs
+      const arcFeatures = list.map(d => {
+        const isVisited = !!state.visited[d.id];
+        return {
+          type: "Feature",
+          properties: {
+            id: d.id,
+            visited: isVisited,
+            tier: d.tier,
+            color: isVisited ? "#10b981" : TIER_COLORS[d.tier]
+          },
+          geometry: {
+            type: "LineString",
+            coordinates: buildGeodesicLngLat(HOME_COORDS, d.coords, 36)
+          }
+        };
+      });
+      const arcSrc = map.getSource("flight-arcs");
+      if (arcSrc) {
+        arcSrc.setData({ type: "FeatureCollection", features: arcFeatures });
+      }
+      highlightArc("", false);
+
+      // Home Base Marker (Abu Dhabi)
+      const homeEl = document.createElement("button");
+      homeEl.type = "button";
+      homeEl.className = "home-marker";
+      homeEl.title = "阿布扎比大本营 (AUH)";
+      homeEl.setAttribute("aria-label", "阿布扎比大本营 (AUH)");
+      homeEl.textContent = "✦";
+      homeEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openHomePopup();
+      });
+      const homeMk = new maplibregl.Marker({ element: homeEl, anchor: "center" })
+        .setLngLat(toLngLat(HOME_COORDS))
+        .addTo(map);
+      homeMk.getElement().style.zIndex = "30";
+      mapMarkers.push(homeMk);
+
+      // Destination Markers
       list.forEach(d => {
         const isVisited = !!state.visited[d.id];
-        const arcColor = isVisited ? "#10b981" : TIER_COLORS[d.tier];
-
-        const arcPts = buildCurvedArc(HOME_COORDS, d.coords);
-        const arc = L.polyline(arcPts, {
-          color: arcColor,
-          weight: isVisited ? 2.6 : 1.15,
-          opacity: isVisited ? 0.92 : 0.34,
-          dashArray: isVisited ? null : "4 6",
-          interactive: false
-        }).addTo(layerGroup);
-        d._arc = arc;
-
         const label = isVisited ? "✓" : (d.rank === 0 ? "★" : String(d.rank));
-        const icon = L.divIcon({
-          className: "",
-          html: `<div class="pin-marker ${isVisited ? "visited" : "tier-" + d.tier}">${label}</div>`,
-          iconSize: isVisited ? [25, 25] : [22, 22],
-          iconAnchor: isVisited ? [12, 12] : [11, 11]
+
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = `pin-marker ${isVisited ? "visited" : "tier-" + d.tier}`;
+        el.setAttribute("aria-label", `${d.name} (${d.tier}级)`);
+        el.textContent = label;
+        el.style.zIndex = isVisited ? "22" : (d.tier === "S" ? "18" : "12");
+
+        el.addEventListener("mouseenter", () => {
+          highlightArc(d.id, true);
+          if (activePopupId !== d.id && hoverTooltip) {
+            hoverTooltip
+              .setLngLat(toLngLat(d.coords))
+              .setHTML(`<strong>${escapeHtml(d.name)}</strong> · ${d.budget.split("–")[0]}起 · ${d.flightHrs}h`)
+              .addTo(map);
+          }
+        });
+        el.addEventListener("mouseleave", () => {
+          highlightArc(d.id, false);
+          if (hoverTooltip) hoverTooltip.remove();
+        });
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openMarkerPopup(d);
         });
 
-        const popupHtml = `
-          <div class="popup-img-wrap">
-            <img class="popup-img" src="${d.img}" alt="${escapeHtml(d.name)}" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
-          </div>
-          <div class="popup-body">
-            <div class="popup-kicker">${d.tier}级 · AUH → ${d.iata} · 约 ${d.flightHrs}h</div>
-            <div class="popup-title">${escapeHtml(d.name)}</div>
-            <div class="popup-sub">${d.duration} · ${d.budget} · ${d.bestTime}</div>
-            <div class="popup-actions">
-              <button type="button" class="popup-btn toggle ${isVisited ? "is-done" : ""}" onclick="toggleVisited('${d.id}', true)">
-                ${isVisited ? "✓ 已去过" : "标记去过"}
-              </button>
-              <button type="button" class="popup-btn guide" onclick="openGuideModal('${d.id}')">深度攻略</button>
-            </div>
-          </div>
-        `;
-
-        const m = L.marker(d.coords, {
-          icon,
-          riseOnHover: true,
-          zIndexOffset: isVisited ? 600 : (d.tier === "S" ? 400 : 200)
-        })
-          .bindTooltip(`<strong>${d.name}</strong> · ${d.budget.split("–")[0]}起 · ${d.flightHrs}h`, {
-            direction: "top",
-            offset: [0, -10],
-            className: "atlas-tooltip"
-          })
-          .bindPopup(popupHtml, { maxWidth: 270 })
-          .on("mouseover", () => highlightArc(d.id, true))
-          .on("mouseout", () => highlightArc(d.id, false))
-          .addTo(layerGroup);
-
-        d._marker = m;
+        const mk = new maplibregl.Marker({ element: el, anchor: "center" })
+          .setLngLat(toLngLat(d.coords))
+          .addTo(map);
+        d._marker = mk;
+        mapMarkers.push(mk);
       });
 
       if (openId) {
         const target = list.find(x => x.id === openId);
         if (target && target._marker) {
-          setTimeout(() => {
-            if (target._marker) target._marker.openPopup();
-          }, 0);
+          setTimeout(() => openMarkerPopup(target), 0);
         }
       }
     }
@@ -4634,7 +5084,7 @@
 
       if (!d._marker) {
         clearAllFilters(true);
-        showToast(`已重置筛选以在地图定位「${d.name}」`);
+        showToast(`已重置筛选以在地球定位「${d.name}」`);
       }
       if (scrollToTop) {
         document.getElementById("top").scrollIntoView({ behavior: "smooth" });
@@ -4643,11 +5093,16 @@
         setRosterCollapsed(true);
       }
       setTimeout(() => {
-        if (map) {
-          map.flyTo(d.coords, 6, { duration: 0.95 });
-          setTimeout(() => {
-            if (d._marker) d._marker.openPopup();
-          }, 620);
+        if (map && mapReady) {
+          const rightPad = window.innerWidth > 960 && !document.getElementById("panorama-roster").classList.contains("collapsed") ? 280 : 0;
+          map.flyTo({
+            center: toLngLat(d.coords),
+            zoom: 4.8,
+            padding: { top: 64, bottom: 72, left: 24, right: rightPad },
+            duration: 1050,
+            essential: true
+          });
+          setTimeout(() => openMarkerPopup(d), 650);
         }
       }, scrollToTop ? 240 : 40);
     }
@@ -4732,6 +5187,10 @@
       const btn = document.getElementById("roster-toggle-btn");
       panel.classList.toggle("collapsed", collapsed);
       if (btn) btn.setAttribute("aria-expanded", String(!collapsed));
+      if (map && typeof map.easeTo === "function") {
+        const rightPad = window.innerWidth > 960 && !collapsed ? 280 : 0;
+        map.easeTo({ padding: { top: 0, bottom: 0, left: 0, right: rightPad }, duration: 420 });
+      }
     }
 
     function toggleRoster() {
@@ -4750,8 +5209,9 @@
         if (filterState.season && !d.seasons.includes(filterState.season)) return false;
         if (q) {
           const sg = d.soloGuide ? (d.soloGuide.transport + " " + d.soloGuide.stay + " " + d.soloGuide.hacks) : "";
+          const dn = d.diveNote ? (d.diveNote.badge + " " + d.diveNote.title + " " + d.diveNote.detail) : "";
           const caps = Array.isArray(d.captions) ? d.captions.join(" ") : "";
-          const hay = (d.name + " " + d.en + " " + d.country + " " + d.iata + " " + d.summary + " " + d.visa + " " + d.bestTime + " " + d.tags.join(" ") + " " + d.why + " " + sg + " " + caps).toLowerCase();
+          const hay = (d.name + " " + d.en + " " + d.country + " " + d.iata + " " + d.summary + " " + d.visa + " " + d.bestTime + " " + d.tags.join(" ") + " " + d.why + " " + sg + " " + dn + " " + caps).toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -4774,7 +5234,7 @@
       if (filterState.tier !== "ALL") parts.push(`等级：${filterState.tier}级`);
       if (filterState.status === "visited") parts.push("状态：已去过");
       if (filterState.status === "todo") parts.push("状态：待解锁");
-      if (filterState.tag) parts.push(`主题：${filterState.tag}`);
+      if (filterState.tag) parts.push(`玩法/标签：${filterState.tag}`);
       if (filterState.season) parts.push(`季度：${SEASON_LABELS[filterState.season]}`);
       if (filterState.search.trim()) parts.push(`关键词：「${escapeHtml(filterState.search.trim())}」`);
 
@@ -4997,6 +5457,7 @@
               </div>
 
               <p class="card-desc">${escapeHtml(d.summary)}</p>
+              ${d.diveNote ? `<div class="dive-hint"><span class="dive-hint-k">潜证进阶</span><span class="dive-hint-v">${escapeHtml(d.diveNote.badge)}</span></div>` : ""}
               ${stampText ? `<div class="user-stamp">${escapeHtml(stampText)}</div>` : ""}
 
               <div class="card-footer">
@@ -5177,6 +5638,21 @@
         <div class="spec-cell"><div class="k">震撼 / 便利指数</div><div class="v" style="color:var(--amber)">${starsStr(d.awe)} · ${d.ease}/5</div></div>
       `;
       document.getElementById("m-why").innerHTML = d.why;
+
+      const diveSec = document.getElementById("m-dive-section");
+      if (d.diveNote) {
+        diveSec.style.display = "";
+        document.getElementById("m-dive-callout").innerHTML = `
+          <div class="dive-callout-head">
+            <span class="dive-callout-title">${escapeHtml(d.diveNote.title)}</span>
+            <span class="dive-callout-badge">${escapeHtml(d.diveNote.badge)}</span>
+          </div>
+          <div class="dive-callout-body">${d.diveNote.detail}</div>
+        `;
+      } else {
+        diveSec.style.display = "none";
+      }
+
       document.getElementById("m-itinerary").innerHTML = d.itinerary.map(s => `<li>${s}</li>`).join("");
 
       const soloSec = document.getElementById("m-solo-section");
@@ -5362,23 +5838,22 @@
     });
 
     // ================= BOOT =================
-    function ensureLeaflet(callback) {
-      if (typeof window.L !== "undefined") {
+    function ensureMapLibre(callback) {
+      if (typeof window.maplibregl !== "undefined") {
         callback();
         return;
       }
       const fallbacks = [
-        "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
-        "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
+        "https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"
       ];
       let idx = 0;
       function tryNext() {
-        if (typeof window.L !== "undefined") { callback(); return; }
+        if (typeof window.maplibregl !== "undefined") { callback(); return; }
         if (idx >= fallbacks.length) {
           const mapEl = document.getElementById("world-map");
           if (mapEl) {
             mapEl.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#94a3b8;padding:24px;text-align:center;">
-              <div style="font-size:15px;color:#f1f5f9;font-weight:700;margin-bottom:6px;">地图引擎加载失败（CDN 暂不可达）</div>
+              <div style="font-size:15px;color:#f1f5f9;font-weight:700;margin-bottom:6px;">3D 地球引擎加载失败（CDN 暂不可达）</div>
               <div style="font-size:13px;max-width:420px;">下方 ${DESTINATIONS.length} 份目的地卡片与深度攻略仍可正常浏览，请检查网络后刷新重试。</div>
             </div>`;
           }
@@ -5390,7 +5865,7 @@
         const s = document.createElement("script");
         s.src = fallbacks[idx++];
         s.onload = () => {
-          if (typeof window.L !== "undefined") callback();
+          if (typeof window.maplibregl !== "undefined") callback();
           else tryNext();
         };
         s.onerror = tryNext;
@@ -5399,13 +5874,13 @@
       tryNext();
     }
 
-    // 窄屏设备默认折叠右侧地点速览抽屉，避免遮挡首屏地图
+    // 窄屏设备默认折叠右侧地点速览抽屉，避免遮挡首屏地球
     if (window.innerWidth <= 960) {
       setRosterCollapsed(true);
     }
 
     loadState();
-    ensureLeaflet(() => {
+    ensureMapLibre(() => {
       initMap();
       refreshAll();
     });
