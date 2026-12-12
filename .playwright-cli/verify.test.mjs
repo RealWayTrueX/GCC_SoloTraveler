@@ -18,21 +18,19 @@ vm.createContext(sandbox);
 vm.runInContext(purePart + '\nthis.__exports = { DESTINATIONS, HOME_COORDS, haversineKm, buildCurvedArc, toLngLat, buildGeodesicLngLat };', sandbox);
 const { DESTINATIONS, HOME_COORDS, haversineKm, buildCurvedArc, toLngLat, buildGeodesicLngLat } = sandbox.__exports;
 
-test('has 40 destinations with valid unique schema, 3 photos, captions, and soloGuide', () => {
-  assert.equal(DESTINATIONS.length, 40);
-  assert.equal(DESTINATIONS.filter(d => d.tier === 'S').length, 14);
-  assert.equal(DESTINATIONS.filter(d => d.tier === 'A').length, 14);
-  assert.equal(DESTINATIONS.filter(d => d.tier === 'B').length, 7);
-  assert.equal(DESTINATIONS.filter(d => d.tier === 'C').length, 5);
+test('has 34 curated destinations (S:13, A:15, B:2, C:4) with unique sequential ranks, 3 photos, captions, and soloGuide', () => {
+  assert.equal(DESTINATIONS.length, 34);
+  assert.equal(DESTINATIONS.filter(d => d.tier === 'S').length, 13);
+  assert.equal(DESTINATIONS.filter(d => d.tier === 'A').length, 15);
+  assert.equal(DESTINATIONS.filter(d => d.tier === 'B').length, 2);
+  assert.equal(DESTINATIONS.filter(d => d.tier === 'C').length, 4);
 
   const ids = new Set();
-  const ranks = new Set();
   for (let i = 0; i < DESTINATIONS.length; i++) {
     const d = DESTINATIONS[i];
     assert.ok(!ids.has(d.id), `duplicate id ${d.id}`);
     ids.add(d.id);
     assert.equal(d.rank, i, `rank mismatch for ${d.id}: expected ${i}, got ${d.rank}`);
-    ranks.add(d.rank);
     assert.match(d.iata, /^[A-Z]{3}$/, `invalid IATA for ${d.id}: ${d.iata}`);
     assert.ok(['S', 'A', 'B', 'C'].includes(d.tier));
     assert.equal(d.coords.length, 2);
@@ -46,6 +44,10 @@ test('has 40 destinations with valid unique schema, 3 photos, captions, and solo
     assert.ok(d.soloGuide && d.soloGuide.transport.length > 20, `${d.id} missing soloGuide.transport`);
     assert.ok(d.soloGuide.stay.length > 20, `${d.id} missing soloGuide.stay`);
     assert.ok(d.soloGuide.hacks.length > 20, `${d.id} missing soloGuide.hacks`);
+  }
+
+  for (const removedId of ['baku', 'trabzon', 'tunisia', 'prague', 'armenia', 'zanzibar']) {
+    assert.ok(!ids.has(removedId), `removed filler destination "${removedId}" must not exist`);
   }
 });
 
@@ -79,10 +81,20 @@ test('gameplay filter tags (水/徒步/旅居/短程特种兵) and dive progress
   assert.ok(html.includes('data-tag="旅居"'));
   assert.ok(html.includes('data-tag="短程特种兵"'));
 
+  const shortHaul = DESTINATIONS.filter(d => d.tags.includes('短程特种兵'));
+  assert.ok(shortHaul.length >= 10, `expected >= 10 short-haul destinations, got ${shortHaul.length}`);
+  for (const d of shortHaul) {
+    assert.ok(d.flightHrs <= 5, `短程特种兵 destination ${d.id} exceeds 5h flight (${d.flightHrs}h)`);
+  }
+
+  assert.ok(!byId.barcelona.tags.includes('短程特种兵'), 'Barcelona (7h) must not be tagged 短程特种兵');
+  assert.ok(!byId.lisbon.tags.includes('短程特种兵'), 'Lisbon (8h) must not be tagged 短程特种兵');
+  assert.ok(!byId.namibia.tags.includes('旅居'), 'Namibia overland tour must not be tagged 旅居');
+  assert.ok(byId.balkans.tags.includes('旅居'), 'Balkans 2-hub slow stay must be tagged 旅居');
+
   assert.ok(DESTINATIONS.filter(d => d.tags.includes('水')).length >= 12);
   assert.ok(DESTINATIONS.filter(d => d.tags.includes('徒步')).length >= 15);
-  assert.ok(DESTINATIONS.filter(d => d.tags.includes('旅居')).length >= 8);
-  assert.ok(DESTINATIONS.filter(d => d.tags.includes('短程特种兵')).length >= 12);
+  assert.ok(DESTINATIONS.filter(d => d.tags.includes('旅居')).length >= 7);
   assert.equal(DESTINATIONS.filter(d => d.tags.includes('潜水')).length, 0, 'legacy 潜水 tag should be replaced by 水');
 
   assert.ok(byId.dahab.diveNote && byId.dahab.diveNote.detail.includes('AOW') && byId.dahab.diveNote.detail.includes('沉船'));
@@ -92,7 +104,7 @@ test('gameplay filter tags (水/徒步/旅居/短程特种兵) and dive progress
   assert.ok(byId.oman.diveNote && byId.oman.diveNote.detail.includes('Al Munassir'));
 });
 
-test('factual, tier reclassification, and safety checks verified', () => {
+test('audit purification, tier reclassification, and factual safety checks verified', () => {
   const byId = Object.fromEntries(DESTINATIONS.map(d => [d.id, d]));
 
   assert.equal(byId.iceland.tier, 'S');
@@ -101,6 +113,21 @@ test('factual, tier reclassification, and safety checks verified', () => {
   assert.equal(byId.barcelona.tier, 'S');
   assert.equal(byId.barcelona.iata, 'BCN');
   assert.ok(!byId.barcelona.seasons.includes('Q3'), 'Barcelona slice must avoid Jun-Aug peak heat/crowds');
+
+  // Luxor moved from S to A with Dahab combo
+  assert.equal(byId.luxor.tier, 'A');
+  assert.ok(byId.luxor.flightHrs >= 6, 'luxor reflects non-direct flight time');
+
+  // Purified Sicily (amalfi) & Andalusia (spain)
+  assert.equal(byId.amalfi.iata, 'CTA');
+  assert.ok(byId.amalfi.name.includes('西西里') && !byId.amalfi.name.includes('阿马尔菲'));
+  assert.ok(byId.spain.name.includes('安达卢西亚') && !byId.spain.name.includes('马略卡'));
+  assert.ok(!byId.spain.tags.includes('水') && byId.spain.tags.includes('徒步'));
+
+  // Folded optional branches
+  assert.ok(byId.safari.diveNote && byId.safari.diveNote.detail.includes('桑给巴尔'));
+  assert.ok(byId.kazbegi.itinerary.some(s => s.includes('亚美尼亚')) || byId.kazbegi.tips.some(s => s.includes('亚美尼亚')));
+
   assert.equal(byId.lisbon.tier, 'A');
   assert.equal(byId.lisbon.iata, 'LIS');
   assert.ok(byId.lisbon.name.includes('里斯本') && byId.lisbon.name.includes('辛特拉'));
@@ -114,7 +141,6 @@ test('factual, tier reclassification, and safety checks verified', () => {
   assert.equal(byId.madeira.tier, 'A');
   assert.equal(byId.namibia.tier, 'C');
 
-  assert.ok(byId.luxor.flightHrs >= 6, 'luxor reflects non-direct flight time');
   assert.ok(byId.dahab.visa.includes('15天'), 'dahab states official 15-day South Sinai exemption');
   assert.ok(byId.safari.budgetNum >= 15000, 'safari budget updated for $200/day peak Mara fee');
   assert.ok(byId.southafrica.visa.includes('925'), 'southafrica reflects ZAR 925 total ETA fee');
@@ -124,7 +150,7 @@ test('factual, tier reclassification, and safety checks verified', () => {
   assert.ok(!byId.croatia.tags.includes('避暑'));
   assert.ok(!byId.greece.seasons.includes('Q3'));
   assert.ok(byId.jordan.seasons.includes('Q1'));
-  assert.ok(haversineKm(byId.croatia.coords, byId.balkans.coords) > 100);
+  assert.ok(haversineKm(byId.croatia.coords, byId.balkans.coords) > 100, 'Croatia and Balkans pins must stay > 100km apart');
   assert.ok(byId.socotra.flightHrs >= 5);
   assert.ok(!html.includes('cartocdn.com'), 'no watermarked CARTO tiles');
   assert.ok(!html.includes('leaflet@'), 'legacy Leaflet CDN must be removed');
@@ -145,14 +171,11 @@ test('true spherical great-circle math & GeoJSON coordinate conversion work accu
   assert.ok(Math.abs(arc[0][0] - HOME_COORDS[0]) < 1e-6 && Math.abs(arc[0][1] - HOME_COORDS[1]) < 1e-6);
   assert.ok(Math.abs(arc[20][0] - cairo.coords[0]) < 1e-6 && Math.abs(arc[20][1] - cairo.coords[1]) < 1e-6);
 
-  // Spherical great-circle from AUH (24.43N, 54.65E) to Iceland (64.15N, -21.94W)
-  // must arch significantly NORTH of the linear latitude midpoint (~44.29N)
   const iceArc = buildCurvedArc(HOME_COORDS, iceland.coords, 40);
   const midLat = iceArc[20][0];
   const linearMidLat = (HOME_COORDS[0] + iceland.coords[0]) / 2;
   assert.ok(midLat > linearMidLat + 4, `expected great-circle midpoint (${midLat.toFixed(2)}) > linear midpoint + 4 (${(linearMidLat + 4).toFixed(2)})`);
 
-  // Verify [lng, lat] order for MapLibre GeoJSON
   assert.deepEqual(Array.from(toLngLat([24.43, 54.65])), [54.65, 24.43]);
   const geo = buildGeodesicLngLat(HOME_COORDS, iceland.coords, 30);
   assert.equal(geo.length, 31);
