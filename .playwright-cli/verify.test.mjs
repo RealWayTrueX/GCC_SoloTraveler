@@ -20,8 +20,8 @@ const { DESTINATIONS, HOME_COORDS, haversineKm, buildCurvedArc } = sandbox.__exp
 
 test('has 38 destinations with valid unique schema, 3 photos, captions, and soloGuide', () => {
   assert.equal(DESTINATIONS.length, 38);
-  assert.equal(DESTINATIONS.filter(d => d.tier === 'S').length, 12);
-  assert.equal(DESTINATIONS.filter(d => d.tier === 'A').length, 14);
+  assert.equal(DESTINATIONS.filter(d => d.tier === 'S').length, 13);
+  assert.equal(DESTINATIONS.filter(d => d.tier === 'A').length, 13);
   assert.equal(DESTINATIONS.filter(d => d.tier === 'B').length, 7);
   assert.equal(DESTINATIONS.filter(d => d.tier === 'C').length, 5);
 
@@ -72,9 +72,14 @@ test('zero raw Markdown syntax leaks in destination text', () => {
 test('factual, tier reclassification, and safety checks verified', () => {
   const byId = Object.fromEntries(DESTINATIONS.map(d => [d.id, d]));
 
-  // New additions present in right tiers
+  // S-tier & A-tier reclassifications
   assert.equal(byId.iceland.tier, 'S');
   assert.equal(byId.cappadocia.tier, 'S');
+  assert.equal(byId.greece.tier, 'S');
+  assert.ok(byId.greece.name.includes('克里特') && byId.greece.name.includes('扎金索斯'));
+  assert.ok(!byId.greece.name.includes('圣托里尼'));
+  assert.ok(byId.greece.imgs.every(u => !u.includes('Santorini') && !u.includes('Parthenon')));
+  assert.ok(byId.greece.tips.some(t => t.includes('严禁登滩')), 'must include 2025-2026 Navagio beach closure rule');
   assert.equal(byId.kazbegi.tier, 'A');
   assert.equal(byId.almaty.tier, 'A');
   assert.equal(byId.nepal.tier, 'A');
