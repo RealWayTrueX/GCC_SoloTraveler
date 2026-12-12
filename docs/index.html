@@ -1028,7 +1028,7 @@
         <span class="leg-item"><span class="leg-dot" style="background:#fb7185;"></span>C级慢度假</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <button class="hud-btn" id="basemap-btn" onclick="cycleBasemap()" title="无需 API Key · 切换底图源">🗺️ 底图: 暗夜极光</button>
+        <button class="hud-btn" id="basemap-btn" onclick="cycleBasemap()" title="无需 API Key · 切换底图源">🗺️ 底图: 深空暗夜</button>
         <a href="#atlas-cards" class="scroll-cta">探索全部 32 份深度攻略 ↓</a>
       </div>
     </div>
@@ -1854,31 +1854,31 @@
       return pts;
     }
 
-    // ================= LEAFLET MAP (免 API Key 多源底图 + 离线矢量兜底) =================
+    // ================= LEAFLET MAP (100% 免 API Key 多源底图 + 离线矢量兜底) =================
     const BASEMAPS = [
       {
-        id: "carto_dark",
-        name: "暗夜极光",
-        url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-        options: { attribution: "&copy; OpenStreetMap &copy; CARTO", subdomains: "abcd", maxZoom: 19 }
+        id: "esri_dark",
+        name: "深空暗夜",
+        url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        options: { attribution: "&copy; Esri, HERE, Garmin", maxZoom: 16 }
       },
       {
-        id: "esri_dark",
-        name: "深空灰",
-        url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-        options: { attribution: "&copy; Esri", maxZoom: 16 }
+        id: "esri_natgeo",
+        name: "国家地理",
+        url: "https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}",
+        options: { attribution: "&copy; Esri, National Geographic", maxZoom: 16 }
       },
       {
         id: "esri_sat",
         name: "卫星影像",
         url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        options: { attribution: "&copy; Esri", maxZoom: 18 }
+        options: { attribution: "&copy; Esri, Maxar, Earthstar", maxZoom: 18 }
       },
       {
-        id: "osm",
+        id: "esri_street",
         name: "标准街道",
-        url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-        options: { attribution: "&copy; OpenStreetMap", maxZoom: 19 }
+        url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        options: { attribution: "&copy; Esri, OpenStreetMap", maxZoom: 18 }
       },
       {
         id: "offline",
@@ -1920,6 +1920,7 @@
     let activeBasemapIdx = 0;
     let currentTileLayer = null;
     let tileErrorCount = 0;
+    let tileLoadedOnce = false;
     let offlineVectorLayer = null;
 
     function buildOfflineVectorLayer() {
@@ -1927,17 +1928,20 @@
       // 经纬网
       for (let lat = -60; lat <= 80; lat += 20) {
         L.polyline([[lat, -180], [lat, 180]], {
+          pane: "offlinePane",
           color: "#1e293b", weight: 0.7, opacity: 0.55, dashArray: "3 5", interactive: false
         }).addTo(group);
       }
       for (let lng = -160; lng <= 180; lng += 30) {
         L.polyline([[-80, lng], [85, lng]], {
+          pane: "offlinePane",
           color: "#1e293b", weight: 0.7, opacity: 0.55, dashArray: "3 5", interactive: false
         }).addTo(group);
       }
       // 陆地轮廓
       WORLD_LAND_POLYGONS.forEach(poly => {
         L.polygon(poly, {
+          pane: "offlinePane",
           color: "#2b4570",
           weight: 1.1,
           opacity: 0.85,
@@ -1953,6 +1957,7 @@
       activeBasemapIdx = idx % BASEMAPS.length;
       const bm = BASEMAPS[activeBasemapIdx];
       tileErrorCount = 0;
+      tileLoadedOnce = false;
 
       if (currentTileLayer) {
         map.removeLayer(currentTileLayer);
@@ -1968,9 +1973,12 @@
       }
 
       currentTileLayer = L.tileLayer(bm.url, bm.options);
+      currentTileLayer.on("tileload", () => {
+        tileLoadedOnce = true;
+      });
       currentTileLayer.on("tileerror", () => {
         tileErrorCount++;
-        if (tileErrorCount >= 4) {
+        if (!tileLoadedOnce && tileErrorCount >= 4) {
           const nextIdx = activeBasemapIdx + 1;
           if (nextIdx < BASEMAPS.length) {
             applyBasemap(nextIdx, true);
@@ -2001,10 +2009,14 @@
       });
       L.control.zoom({ position: "bottomleft" }).addTo(map);
 
-      // 始终挂载离线矢量轮廓作为底层兜底（无任何 API Key 或网络故障时也能清晰显示世界地图）
+      // 创建低于 tilePane(200) 的 offlinePane(150)，在线瓦片加载后自然覆盖其上，离线或加载失败时自动兜底
+      const offlinePane = map.createPane("offlinePane");
+      offlinePane.style.zIndex = 150;
+      offlinePane.style.pointerEvents = "none";
+
       offlineVectorLayer = buildOfflineVectorLayer().addTo(map);
 
-      // 默认加载免 API Key 的暗夜极光瓦片，失败时自动降级
+      // 默认加载 100% 免 API Key 的 Esri 深空暗夜瓦片，失败时自动降级
       applyBasemap(0, false);
 
       layerGroup = L.layerGroup().addTo(map);
