@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUH ✈ ATLAS · 阿布扎比读博世界探索全景图鉴</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #060a13;
+      --bg-elev: #0d1526;
+      --bg-card: #111b30;
+      --glass: rgba(11, 18, 34, 0.78);
+      --glass-strong: rgba(11, 18, 34, 0.92);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hover: rgba(255, 255, 255, 0.22);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.38);
+      --tier-s: #f59e0b;
+      --tier-a: #38bdf8;
+      --tier-b: #a78bfa;
+      --tier-c: #fb7185;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #080d19; }
+    ::-webkit-scrollbar-thumb { background: #263552; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b5079; }
+
+    /* ================= HERO PANORAMA (100VH) ================= */
+    .hero-panorama {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      min-height: 640px;
+      background: #070d1a;
+      overflow: hidden;
+    }
+    #world-map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #070d1a;
+    }
+    .leaflet-container { background: #070d1a !important; font-family: inherit !important; }
+    .leaflet-control-attribution {
+      background: rgba(6, 10, 19, 0.65) !important;
+      color: #64748b !important;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a { color: #94a3b8 !important; }
+    .leaflet-control-zoom {
+      border: 1px solid var(--border) !important;
+      border-radius: 10px !important;
+      overflow: hidden;
+      margin-bottom: 92px !important;
+      margin-left: 16px !important;
+    }
+    .leaflet-control-zoom a {
+      background: var(--glass-strong) !important;
+      color: #e2e8f0 !important;
+      border-bottom: 1px solid var(--border) !important;
+      backdrop-filter: blur(12px);
+    }
+    .leaflet-control-zoom a:hover { background: #1e293b !important; color: #fff !important; }
+
+    /* Top Floating Glass Nav */
+    .hero-top-bar {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .hero-top-bar > * { pointer-events: auto; }
+
+    .brand-card {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #090d16;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      font-weight: 900;
+      flex-shrink: 0;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .stats-pill {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .stat-item { display: flex; flex-direction: column; }
+    .stat-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-val { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-val.emerald { color: var(--emerald); }
+    .stat-val.gold { color: var(--tier-s); }
+    .progress-mini {
+      width: 78px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.1);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .progress-mini-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      border-radius: 99px;
+      transition: width 0.45s cubic-bezier(.22,1,.36,1);
+    }
+
+    .hud-btn {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .hud-btn:hover { background: rgba(30, 41, 59, 0.92); border-color: var(--border-hover); transform: translateY(-1px); }
+    .hud-btn.accent { background: linear-gradient(135deg, #059669, #10b981); border-color: rgba(52, 211, 153, 0.4); color: #fff; }
+
+    /* Right Collapsible Panorama Checklist Drawer */
+    .panorama-roster {
+      position: absolute;
+      top: 84px;
+      right: 16px;
+      bottom: 86px;
+      width: 288px;
+      z-index: 450;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(0,0,0,0.55);
+      transition: transform 0.3s cubic-bezier(.22,1,.36,1), opacity 0.25s;
+    }
+    .panorama-roster.collapsed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+    .roster-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .roster-head h3 { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .roster-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,0.18);
+    }
+    .roster-tab {
+      flex: 1;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .roster-tab.active {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border-color: var(--border-hover);
+    }
+    .roster-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .roster-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+      border: 1px solid transparent;
+    }
+    .roster-row:hover { background: rgba(255,255,255,0.07); }
+    .roster-row.is-visited { background: rgba(16, 185, 129, 0.11); border-color: rgba(16, 185, 129, 0.24); }
+    .mini-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1.5px solid #475569;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      color: transparent;
+      flex-shrink: 0;
+      transition: all 0.2s;
+      background: rgba(15, 23, 42, 0.7);
+    }
+    .mini-check.checked {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #032217;
+      font-weight: 900;
+    }
+    .roster-info { flex: 1; min-width: 0; }
+    .roster-name {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .roster-row.is-visited .roster-name { color: #a7f3d0; }
+    .roster-meta { font-size: 10px; color: var(--text-muted); display: flex; gap: 6px; }
+    .tier-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Bottom Floating Dock on Hero */
+    .hero-bottom-dock {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 460;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .hero-bottom-dock > * { pointer-events: auto; }
+    .legend-bar {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .scroll-cta {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #090d16;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 11px 20px;
+      border-radius: 99px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 8px 28px rgba(245, 158, 11, 0.35);
+      transition: transform 0.2s, box-shadow 0.2s;
+      white-space: nowrap;
+    }
+    .scroll-cta:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(245, 158, 11, 0.5); }
+
+    /* Custom Leaflet Markers & Popups */
+    .home-marker {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 2.5px solid #fff;
+      box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75);
+      animation: pulse-home 2s infinite;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      color: #090d16;
+      font-weight: 900;
+    }
+    @keyframes pulse-home {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); }
+      70% { box-shadow: 0 0 0 18px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+    .pin-marker {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #080d19;
+      border: 2px solid rgba(255,255,255,0.9);
+      transition: transform 0.2s;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.55);
+    }
+    .pin-marker:hover { transform: scale(1.25); z-index: 999 !important; }
+    .pin-marker.visited {
+      background: var(--emerald);
+      color: #022c22;
+      box-shadow: 0 0 16px var(--emerald-glow);
+      width: 25px;
+      height: 25px;
+      font-size: 12px;
+    }
+    .pin-marker.tier-S { background: var(--tier-s); box-shadow: 0 0 12px rgba(245, 158, 11, 0.45); }
+    .pin-marker.tier-A { background: var(--tier-a); box-shadow: 0 0 10px rgba(56, 189, 248, 0.4); }
+    .pin-marker.tier-B { background: var(--tier-b); }
+    .pin-marker.tier-C { background: var(--tier-c); }
+
+    .leaflet-popup-content-wrapper {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(255,255,255,0.14) !important;
+      border-radius: 14px !important;
+      padding: 0 !important;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.65) !important;
+    }
+    .leaflet-popup-tip { background: #0f172a !important; }
+    .leaflet-popup-content { margin: 0 !important; width: 252px !important; }
+    .popup-img { width: 100%; height: 112px; object-fit: cover; display: block; background: #1e293b; }
+    .popup-body { padding: 11px 13px; }
+    .popup-title { font-size: 14px; font-weight: 800; margin-bottom: 3px; }
+    .popup-sub { font-size: 11.5px; color: #94a3b8; margin-bottom: 9px; }
+    .popup-actions { display: flex; gap: 7px; }
+    .popup-btn {
+      flex: 1;
+      border: none;
+      padding: 7px 8px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .popup-btn.toggle { background: rgba(255,255,255,0.1); color: #f8fafc; }
+    .popup-btn.toggle.is-done { background: var(--emerald); color: #022c22; }
+    .popup-btn.guide { background: #f59e0b; color: #090d16; }
+
+    /* ================= MAIN GALLERY SECTION ================= */
+    .main-wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 36px 20px 80px;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .section-header h2 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #fff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .section-header p { color: var(--text-muted); font-size: 13.5px; margin-top: 4px; }
+
+    /* Sticky Filter Bar */
+    .filter-shell {
+      position: sticky;
+      top: 10px;
+      z-index: 300;
+      background: rgba(13, 21, 38, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    }
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 210px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--tier-a); background: rgba(255,255,255,0.09); }
+    .sort-select {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: #e2e8f0;
+      font-size: 12.5px;
+      cursor: pointer;
+      outline: none;
+    }
+    .sort-select option { background: #0f172a; color: #fff; }
+
+    .chip {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .chip:hover { background: rgba(255,255,255,0.11); color: #fff; }
+    .chip.active { background: #f8fafc; color: #090d16; border-color: #f8fafc; font-weight: 700; }
+    .chip.active-s { background: var(--tier-s); color: #090d16; border-color: var(--tier-s); }
+    .chip.active-a { background: var(--tier-a); color: #090d16; border-color: var(--tier-a); }
+    .chip.active-b { background: var(--tier-b); color: #090d16; border-color: var(--tier-b); }
+    .chip.active-c { background: var(--tier-c); color: #090d16; border-color: var(--tier-c); }
+    .chip.active-v { background: var(--emerald); color: #022c22; border-color: var(--emerald); }
+
+    /* Destination Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 20px;
+    }
+    .dest-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s cubic-bezier(.22,1,.36,1), border-color 0.25s, box-shadow 0.25s;
+      position: relative;
+    }
+    .dest-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--border-hover);
+      box-shadow: 0 20px 44px rgba(0,0,0,0.45);
+    }
+    .dest-card.visited-card {
+      border-color: rgba(16, 185, 129, 0.45);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.16), 0 12px 30px rgba(0,0,0,0.35);
+    }
+
+    .card-media {
+      position: relative;
+      height: 205px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #16233d, #0f172a);
+      cursor: pointer;
+    }
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s cubic-bezier(.22,1,.36,1);
+      display: block;
+    }
+    .dest-card:hover .card-media img { transform: scale(1.06); }
+    .card-media::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6,10,19,0.35) 0%, rgba(6,10,19,0.05) 42%, rgba(6,10,19,0.88) 100%);
+      pointer-events: none;
+    }
+
+    .card-top-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 3;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .tier-badge {
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: #090d16;
+    }
+    .tier-badge.S { background: var(--tier-s); }
+    .tier-badge.A { background: var(--tier-a); }
+    .tier-badge.B { background: var(--tier-b); }
+    .tier-badge.C { background: var(--tier-c); }
+    .dur-badge {
+      background: rgba(6, 10, 19, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #f8fafc;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .visit-toggle {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 4;
+      background: rgba(6, 10, 19, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #f8fafc;
+      padding: 6px 11px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s;
+    }
+    .visit-toggle:hover { background: rgba(15, 23, 42, 0.95); transform: scale(1.04); }
+    .visit-toggle.checked {
+      background: var(--emerald);
+      border-color: #34d399;
+      color: #022c22;
+      box-shadow: 0 0 18px var(--emerald-glow);
+    }
+
+    .card-title-overlay {
+      position: absolute;
+      bottom: 11px;
+      left: 14px;
+      right: 14px;
+      z-index: 3;
+    }
+    .card-title-overlay h3 {
+      font-size: 17.5px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.25;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.6);
+    }
+    .card-title-overlay .en-sub {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-body {
+      padding: 14px 16px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .meta-pill {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+    }
+    .meta-pill span { display: block; font-size: 10px; color: var(--text-dim); margin-bottom: 1px; }
+    .meta-pill strong { color: #e2e8f0; font-weight: 700; }
+    .meta-pill.budget strong { color: #fbbf24; }
+    .meta-pill.visa strong { color: #34d399; }
+
+    .score-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding-top: 2px;
+    }
+    .stars { color: #f59e0b; letter-spacing: 0.5px; }
+    .card-desc {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      flex: 1;
+    }
+    .user-stamp {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px dashed rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+    }
+    .card-footer {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-card {
+      flex: 1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      color: #e2e8f0;
+      transition: all 0.18s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-card:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .btn-card.primary {
+      background: linear-gradient(135deg, rgba(245,158,11,0.18), rgba(251,191,36,0.12));
+      border-color: rgba(245,158,11,0.4);
+      color: #fde68a;
+    }
+    .btn-card.primary:hover { background: #f59e0b; color: #090d16; }
+
+    /* ================= DETAIL GUIDE MODAL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(3, 6, 14, 0.78);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      background: #0d1526;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 28px 80px rgba(0,0,0,0.75);
+      animation: modalIn 0.24s cubic-bezier(.22,1,.36,1);
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-hero {
+      position: relative;
+      height: 250px;
+      flex-shrink: 0;
+      background: #1e293b;
+    }
+    .modal-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .modal-hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6,10,19,0.28) 0%, rgba(13,21,38,0.96) 100%);
+    }
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 5;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(6,10,19,0.68);
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .modal-close:hover { background: #ef4444; border-color: #ef4444; }
+    .modal-hero-info {
+      position: absolute;
+      bottom: 16px;
+      left: 22px;
+      right: 22px;
+      z-index: 4;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .modal-hero-info h2 { font-size: 24px; font-weight: 900; color: #fff; line-height: 1.2; }
+    .modal-hero-info p { font-size: 12.5px; color: #cbd5e1; margin-top: 4px; }
+
+    .modal-scroll {
+      overflow-y: auto;
+      padding: 20px 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .spec-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .spec-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .spec-card .k { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+    .spec-card .v { font-size: 13px; font-weight: 700; color: #fff; }
+
+    .guide-block {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 17px;
+    }
+    .guide-block h4 {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fbbf24;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .guide-list { padding-left: 18px; font-size: 13.5px; color: #e2e8f0; }
+    .guide-list li { margin-bottom: 7px; }
+    .guide-list li strong { color: #fff; }
+
+    .note-box {
+      background: rgba(16, 185, 129, 0.06);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: 14px;
+      padding: 15px 17px;
+    }
+    .note-box h4 { font-size: 14px; color: #34d399; margin-bottom: 10px; }
+    .note-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .note-inputs input, .note-box textarea {
+      width: 100%;
+      background: rgba(6,10,19,0.6);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      color: #fff;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .note-box textarea { min-height: 68px; resize: vertical; margin-bottom: 10px; }
+    .note-inputs input:focus, .note-box textarea:focus { border-color: var(--emerald); }
+
+    /* Season & Sync Modals */
+    .simple-modal {
+      width: 100%;
+      max-width: 660px;
+      max-height: 86vh;
+      background: #0d1526;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 18px;
+      padding: 22px 24px;
+      overflow-y: auto;
+      position: relative;
+    }
+    .season-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+    .season-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .season-card:hover { border-color: var(--tier-s); background: rgba(245,158,11,0.08); }
+    .season-card h5 { font-size: 14px; color: #fbbf24; margin-bottom: 5px; }
+    .season-card p { font-size: 12px; color: #cbd5e1; }
+
+    .code-area {
+      width: 100%;
+      min-height: 110px;
+      background: #050912;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: #a7f3d0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      padding: 12px;
+      margin: 10px 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 1200;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      transition: transform 0.3s cubic-bezier(.22,1,.36,1);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    footer {
+      text-align: center;
+      padding: 28px 20px 44px;
+      border-top: 1px solid var(--border);
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .panorama-roster { width: 255px; }
+      .spec-4 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 720px) {
+      .hero-top-bar { flex-direction: column; align-items: stretch; }
+      .hud-right { justify-content: space-between; }
+      .panorama-roster { top: auto; left: 12px; right: 12px; bottom: 72px; width: auto; height: 46vh; }
+      .legend-bar { display: none; }
+      .hero-bottom-dock { justify-content: center; }
+      .cards-grid { grid-template-columns: 1fr; }
+      .season-grid, .note-inputs { grid-template-columns: 1fr; }
+      .modal-hero { height: 195px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 首屏全景地图 HERO ================= -->
+  <section class="hero-panorama" id="top">
+    <div id="world-map"></div>
+
+    <!-- 顶部悬浮玻璃导航与统计 HUD -->
+    <header class="hero-top-bar">
+      <div class="brand-card">
+        <div class="brand-icon">✈</div>
+        <div>
+          <div class="brand-title">AUH → WORLD · 读博探索全景图鉴</div>
+          <div class="brand-sub">阿布扎比大本营出发 · 32 份顶级切片与实时打卡地图</div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stats-pill">
+          <div class="stat-item">
+            <span class="stat-label">已通关</span>
+            <span class="stat-val emerald" id="stat-visited">1 / 32</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">S级必去</span>
+            <span class="stat-val gold" id="stat-s">0 / 10</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">探索进度</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="stat-val" id="stat-pct">3%</span>
+              <div class="progress-mini"><div class="progress-mini-fill" id="stat-bar" style="width:3%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <button class="hud-btn" onclick="openSeasonModal()">📅 四季翻牌</button>
+        <button class="hud-btn" onclick="toggleRoster()">🗺️ 地点速览</button>
+        <button class="hud-btn accent" onclick="openSyncModal()">💾 同步进度</button>
+      </div>
+    </header>
+
+    <!-- 右侧首屏「32个切片一目了然」状态面板 -->
+    <aside class="panorama-roster" id="panorama-roster">
+      <div class="roster-head">
+        <h3>📍 全景地点速览（点击定位）</h3>
+        <button onclick="toggleRoster()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:15px;">✕</button>
+      </div>
+      <div class="roster-tabs">
+        <button class="roster-tab active" data-rtab="all" onclick="setRosterTab('all')">全部</button>
+        <button class="roster-tab" data-rtab="visited" onclick="setRosterTab('visited')">已去过</button>
+        <button class="roster-tab" data-rtab="todo" onclick="setRosterTab('todo')">待解锁</button>
+        <button class="roster-tab" data-rtab="S" onclick="setRosterTab('S')">S级</button>
+      </div>
+      <div class="roster-list" id="roster-list"></div>
+    </aside>
+
+    <!-- 底部悬浮图例与下滑引导 -->
+    <div class="hero-bottom-dock">
+      <div class="legend-bar">
+        <span class="leg-item"><span class="leg-dot" style="background:#f59e0b;box-shadow:0 0 8px #f59e0b;"></span>阿布扎比大本营</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#10b981;box-shadow:0 0 8px #10b981;"></span>已通关(实线航迹)</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#f59e0b;"></span>S级天花板</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#38bdf8;"></span>A级高光</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#a78bfa;"></span>B级避暑/备选</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#fb7185;"></span>C级慢度假</span>
+      </div>
+      <a href="#atlas-cards" class="scroll-cta">探索全部 32 份深度攻略 ↓</a>
+    </div>
+  </section>
+
+  <!-- ================= 主体卡片与筛选区 ================= -->
+  <main class="main-wrap" id="atlas-cards">
+    <div class="section-header">
+      <div>
+        <h2>全部目的地切片与深度攻略</h2>
+        <p>按「景点震撼与独特性 × 阿布扎比出发便利度」排序 · 勾选卡片实时点亮首屏地图航迹</p>
+      </div>
+      <div style="font-size:13px;color:#94a3b8;" id="result-count">显示 32 / 32 个切片</div>
+    </div>
+
+    <div class="filter-shell">
+      <div class="filter-row">
+        <input type="text" class="search-box" id="search-input" placeholder="🔍 搜目的地、国家或关键词（如：多洛米蒂、潜水、免签、滑雪、避暑）..." oninput="applyFilters()" />
+        <select class="sort-select" id="sort-select" onchange="applyFilters()">
+          <option value="rank">默认排序：综合优先级</option>
+          <option value="budget-asc">预算从低到高</option>
+          <option value="flight-asc">航程从近到远</option>
+          <option value="visited-first">已去过优先</option>
+        </select>
+      </div>
+      <div class="filter-row" id="tier-chips">
+        <button class="chip active" data-tier="ALL" onclick="setTier('ALL')">全部等级</button>
+        <button class="chip" data-tier="S" onclick="setTier('S')">👑 S级天花板</button>
+        <button class="chip" data-tier="A" onclick="setTier('A')">🔥 A级高光</button>
+        <button class="chip" data-tier="B" onclick="setTier('B')">🌿 B级避暑/备选</button>
+        <button class="chip" data-tier="C" onclick="setTier('C')">💻 C级平价慢旅</button>
+        <span style="width:1px;height:18px;background:var(--border);margin:0 2px;"></span>
+        <button class="chip" data-status="visited" onclick="toggleStatusFilter('visited')">✓ 只看已去过</button>
+        <button class="chip" data-status="todo" onclick="toggleStatusFilter('todo')">☐ 只看未解锁</button>
+        <span style="width:1px;height:18px;background:var(--border);margin:0 2px;"></span>
+        <button class="chip" data-tag="免签" onclick="toggleTagFilter('免签')">🛂 免签/落地签</button>
+        <button class="chip" data-tag="申根" onclick="toggleTagFilter('申根')">🇪🇺 申根切片</button>
+        <button class="chip" data-tag="避暑" onclick="toggleTagFilter('避暑')">❄️ 6-9月避暑</button>
+        <button class="chip" data-tag="潜水" onclick="toggleTagFilter('潜水')">🤿 OW潜水</button>
+        <button class="chip" data-tag="徒步" onclick="toggleTagFilter('徒步')">🥾 顶级徒步</button>
+      </div>
+    </div>
+
+    <div class="cards-grid" id="cards-grid"></div>
+  </main>
+
+  <footer>
+    AUH ✈ ATLAS · Built for GitHub Pages · 数据本地自动保存，支持导出 JSON 与静态同步 · 2026–2027 最新签证与航线参考
+  </footer>
+
+  <!-- ================= 深度攻略弹窗 ================= -->
+  <div class="modal-backdrop" id="guide-modal" onclick="if(event.target===this) closeGuideModal()">
+    <div class="modal-box">
+      <div class="modal-hero">
+        <img id="m-img" src="" alt="" />
+        <button class="modal-close" onclick="closeGuideModal()">✕</button>
+        <div class="modal-hero-info">
+          <div>
+            <div style="display:flex;gap:6px;margin-bottom:6px;" id="m-badges"></div>
+            <h2 id="m-title"></h2>
+            <p id="m-sub"></p>
+          </div>
+          <button class="hud-btn" id="m-visit-btn" onclick="toggleCurrentModalVisited()"></button>
+        </div>
+      </div>
+
+      <div class="modal-scroll">
+        <div class="spec-4" id="m-specs"></div>
+
+        <div class="guide-block">
+          <h4>✨ 为什么值得从阿布扎比冲？</h4>
+          <p id="m-why" style="font-size:13.5px;color:#e2e8f0;"></p>
+        </div>
+
+        <div class="guide-block">
+          <h4>🗺️ 精华路线与必玩攻略</h4>
+          <ul class="guide-list" id="m-itinerary"></ul>
+        </div>
+
+        <div class="guide-block">
+          <h4>💡 实战避坑 & 省钱秘籍</h4>
+          <ul class="guide-list" id="m-tips"></ul>
+        </div>
+
+        <div class="note-box">
+          <h4>📝 我的专属打卡记录（自动保存）</h4>
+          <div class="note-inputs">
+            <input type="text" id="n-date" placeholder="出行日期（如：2026.11）" />
+            <input type="text" id="n-cost" placeholder="实际花费（如：¥3,300）" />
+          </div>
+          <textarea id="n-memo" placeholder="写下你的真实体验、宝藏餐厅、潜店或踩坑记录..."></textarea>
+          <button class="hud-btn accent" onclick="saveCurrentNote()">💾 保存打卡记录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 四季翻牌与 KU 外挂弹窗 ================= -->
+  <div class="modal-backdrop" id="season-modal" onclick="if(event.target===this) closeSeasonModal()">
+    <div class="simple-modal">
+      <button class="modal-close" onclick="closeSeasonModal()">✕</button>
+      <h3 style="font-size:19px;font-weight:800;margin-bottom:4px;">📅 阿布扎比读博 · 四季无脑翻牌指南</h3>
+      <p style="font-size:12.5px;color:#94a3b8;">点击任意季节卡片，可自动筛选地图与下方攻略清单</p>
+
+      <div class="season-grid">
+        <div class="season-card" onclick="filterBySeason('Q1')">
+          <h5>❄️ 1 – 3 月（冬春黄金期）</h5>
+          <p>索科特拉岛(2-4月沙漠玫瑰巅峰)、埃及卢克索、挪威罗弗敦极光、瑞士滑雪、马代居民岛、阿曼北线、沙特AlUla</p>
+        </div>
+        <div class="season-card" onclick="filterBySeason('Q2')">
+          <h5>🌸 4 – 5 月（春假巅峰）</h5>
+          <p>约旦佩特拉、土耳其伊斯坦布尔&D400、格鲁吉亚、乌兹别克斯坦、埃及达哈卜深潜、摩洛哥、南意&西班牙、塞舌尔</p>
+        </div>
+        <div class="season-card" onclick="filterBySeason('Q3')">
+          <h5>🏔️ 6 – 9 月（阿布扎比 48°C 避暑！）</h5>
+          <p>意大利多洛米蒂(6月底-9月封神)、瑞士少女峰、奥地利国王湖、挪威峡湾、克罗地亚、东非动物大迁徙、土耳其特拉布宗、阿曼塞拉莱</p>
+        </div>
+        <div class="season-card" onclick="filterBySeason('Q4')">
+          <h5>🍁 10 – 12 月（秋冬假）</h5>
+          <p>约旦、埃及达哈卜&卢克索、土耳其、格鲁吉亚秋色红酒季、奥地利秋色、塞舌尔、斯里兰卡西南岸、南非开普敦盛夏</p>
+        </div>
+      </div>
+
+      <div class="guide-block">
+        <h4>🎓 KU 博士生 4 条核心出行外挂</h4>
+        <ul class="guide-list">
+          <li><strong>多次申根签战略：</strong>用 Emirates ID + KU 奖学金津贴信 + 澳新/埃及记录在阿布扎比 VFS 递签，首签尽量选给多次大方的国家（法/意/德/瑞），拿下半年或 1 年多次后把欧洲雪山当后花园刷！</li>
+          <li><strong>直飞航线网：</strong>Etihad(AUH 直飞米兰/罗马/苏黎世/慕尼黑/维也纳/布拉格/雅典/马德里)、flydubai(DXB 直飞那不勒斯/西西里/萨尔茨堡/杜布罗夫尼克/克拉科夫/桑岛)、Air Arabia Abu Dhabi(AUH 直飞高加索/中亚/埃及/约旦/特拉布宗/斯里兰卡)。留意 Wizz Air 2027 春重启欧洲低价线。</li>
+          <li><strong>双证红利：</strong>Emirates ID 办沙特 1 年多次电子签仅 ~300 SAR（省近半）；有效澳洲多次签/申根签可顺带免签进入黑山 30 天！</li>
+          <li><strong>随身带 OW 潜证：</strong>埃及达哈卜、沙特红海、马尔代夫居民岛都是周末 3–4 小时直飞的顶级平价潜点。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= GitHub 进度导出/同步弹窗 ================= -->
+  <div class="modal-backdrop" id="sync-modal" onclick="if(event.target===this) closeSyncModal()">
+    <div class="simple-modal">
+      <button class="modal-close" onclick="closeSyncModal()">✕</button>
+      <h3 style="font-size:19px;font-weight:800;margin-bottom:6px;">💾 进度备份 & GitHub Pages 永久同步</h3>
+      <p style="font-size:12.5px;color:#94a3b8;margin-bottom:12px;">
+        勾选状态默认保存在你当前浏览器的 <code>localStorage</code> 中。如果你想让<strong>所有访问你 GitHub Pages 的朋友</strong>都看到你的最新打卡记录，只需复制下面第 1 块代码，替换 <code>index.html</code> 里的 <code>DEFAULT_VISITED</code> 并 <code>git push</code> 即可！
+      </p>
+
+      <div style="font-size:12px;font-weight:700;color:#fbbf24;">1. 粘贴到 index.html 永久公开同步（GitHub Pages 推荐）：</div>
+      <textarea class="code-area" id="sync-github-code" readonly style="min-height:60px;"></textarea>
+      <button class="hud-btn" onclick="copyText('sync-github-code')">📋 复制静态同步代码</button>
+
+      <div style="font-size:12px;font-weight:700;color:#38bdf8;margin-top:16px;">2. 完整 JSON 备份 / 跨设备导入（含全部打卡笔记）：</div>
+      <textarea class="code-area" id="sync-json-box"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="hud-btn" onclick="copyText('sync-json-box')">📋 复制全部备份 JSON</button>
+        <button class="hud-btn accent" onclick="importJsonState()">📥 导入粘贴的 JSON</button>
+        <button class="hud-btn" style="color:#fca5a5;" onclick="resetAllState()">↺ 重置为初始状态</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // =====================================================================
+    // 👇 若要永久公开你的 GitHub Pages 打卡记录，替换下面两行后 git push 即可
+    const DEFAULT_VISITED = ["cairo"];
+    const DEFAULT_NOTES = {
+      cairo: {
+        date: "2026",
+        cost: "¥3,300",
+        memo: "3夜4天开罗周末特种兵！往返机票¥1,900，总花销¥3,300，完美开启阿布扎比读博世界探索！"
+      }
+    };
+    // =====================================================================
+
+    const HOME_COORDS = [24.4539, 54.3773]; // Abu Dhabi (Khalifa University)
+    const STORAGE_KEY = "auh_travel_atlas_v2";
+
+    const DESTINATIONS = [
+      {
+        id: "cairo", rank: 0, tier: "S", name: "埃及 · 开罗", en: "Cairo & Giza Pyramids", country: "埃及",
+        coords: [30.0444, 31.2357], duration: "3-4天", budget: "¥3,000–3,800", budgetNum: 3300, flightHrs: 4,
+        bestTime: "10月–次年4月", seasons: ["Q1","Q4"], visa: "落地签 $30 USD",
+        awe: 5, ease: 5, tags: ["免签", "古文明", "3-4天"],
+        img: "https://images.unsplash.com/photo-1710069441986-82759c8a200c?auto=format&fit=crop&w=1080&q=80",
+        summary: "人类古代世界七大奇迹唯一现存者吉萨金字塔 + 全新大埃及博物馆 + 千年哈利利市集。",
+        why: "阿布扎比直飞开罗仅 4 小时，廉航往返经常 ¥1,500–2,000，是阿布扎比学生党练手“3夜4天低成本跨国特种兵”的终极范本。",
+        itinerary: [
+          "<strong>Day 1：</strong>落地开罗办 $30 落地签 → 萨拉丁城堡 + 阿里清真寺俯瞰老城日落 → 哈利利百年市集喝薄荷茶。",
+          "<strong>Day 2：</strong>清晨 8 点冲吉萨金字塔群 + 狮身人面像（避开午后烈日与旅行团）→ 下午深度逛大埃及博物馆(GEM)。",
+          "<strong>Day 3：</strong>悬空教堂与科普特老区 + 埃及国家文明博物馆(看皇家木乃伊厅) → 尼罗河三角帆船日落。",
+          "<strong>Day 4：</strong>补买香精/纸莎草伴手礼，轻松飞回阿布扎比。"
+        ],
+        tips: [
+          "2026年3月起埃及机场银行窗口落地签贴纸费用调整为 $30 USD（提前备好美元现金）。",
+          "市区打车全程用 Uber / InDrive 明码标价，金字塔景区内拒绝所有主动搭讪的免费导游与骑骆驼拉客。"
+        ]
+      },
+      {
+        id: "dolomites", rank: 1, tier: "S", name: "意大利 · 多洛米蒂徒步", en: "Dolomites · Seceda & Tre Cime", country: "意大利",
+        coords: [46.5750, 11.6710], duration: "4-5天", budget: "¥6,500–9,500", budgetNum: 6500, flightHrs: 6.5,
+        bestTime: "6月底–9月底 (9月中神仙期)", seasons: ["Q3"], visa: "申根签 (AUH本地递签)",
+        awe: 5, ease: 4, tags: ["申根", "避暑", "徒步"],
+        img: "https://images.unsplash.com/photo-1483004590101-e3dca99dac40?auto=format&fit=crop&w=1080&q=80",
+        summary: "地球徒步颜值天花板！锯齿状白云石雪峰 + 高山缆车直达草甸 + 富纳斯山谷雪山孤寂教堂。",
+        why: "阿布扎比 6–9 月酷热难耐时，这里正是 18–24°C 的阿尔卑斯盛夏绿野。迪拜直飞威尼斯落地开车仅 2 小时、阿布扎比直飞米兰开 3.5 小时即达核心山谷，比瑞士便宜 35% 且徒步缆车极其发达！",
+        itinerary: [
+          "<strong>Day 1：</strong>DXB直飞威尼斯(VCE)提车开 2h（或AUH飞米兰MXP开3.5h），入住西线核心小镇 Ortisei。",
+          "<strong>Day 2（西线封神日）：</strong>坐缆车直上 Seceda 刀锋山拍标志锯齿脊线 → 下午 Alpe di Siusi 休斯高原草甸轻徒步 → 傍晚富纳斯山谷(Val di Funes)拍圣约翰教堂日落。",
+          "<strong>Day 3（自驾景观日）：</strong>翻越绝美 Passo Gardena 盘山公路 → 打卡 Lago di Braies 布莱耶斯翡翠湖划木船 → 住东线 Cortina。",
+          "<strong>Day 4（东线经典）：</strong>走 Tre Cime 三峰 10km 经典环线 + Cadini di Misurina 魔多观景台（《指环王》即视感）。",
+          "<strong>Day 5：</strong>可选早起走牛奶蓝冰川湖 Lago di Sorapis，午后开回机场飞返阿联酋。"
+        ],
+        tips: [
+          "强烈避开 8 月中旬意大利 Ferragosto 全民假期（严重堵车+住宿翻倍）；6月底–7月中旬野花盛开、9月中旬人少且初秋金黄最绝。",
+          "多洛米蒂高山缆车 6 月下旬才全面开放，买 Supersummer 多日缆车通票比单买省很多；Lago di Braies 旺季 9:30–16:00 需提前官网预约停车位。"
+        ]
+      },
+      {
+        id: "jordan", rank: 2, tier: "S", name: "约旦 · 佩特拉与火星沙漠", en: "Petra · Wadi Rum · Dead Sea", country: "约旦",
+        coords: [30.3285, 35.4444], duration: "4天", budget: "¥4,400–6,400", budgetNum: 4400, flightHrs: 3,
+        bestTime: "3–5月、9–11月", seasons: ["Q2","Q4"], visa: "Jordan Pass 免落地签费",
+        awe: 5, ease: 5, tags: ["免签", "古文明", "徒步", "3-4天"],
+        img: "https://images.unsplash.com/photo-1712323028707-6e59c3d2271a?auto=format&fit=crop&w=1080&q=80",
+        summary: "世界新七大奇迹佩特拉玫瑰古城 + 《沙丘》火星沙漠星空泡泡屋 + 死海无重力漂浮。",
+        why: "从国内飞约旦动辄 13–18 小时且机票昂贵；从阿布扎比直飞安曼仅 3 小时！用 4 天小长假就能集齐玫瑰古城、火星荒漠与地球最低点三大奇观。",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH直飞安曼(AMM)落地提车 → 开 1h 赴死海体验黑泥浴与躺平漂浮看日落 → 傍晚南下住佩特拉(Wadi Musa)。",
+          "<strong>Day 2（佩特拉暴走日）：</strong>清晨 6:30 第一批进蛇道(Siq)拍无人卡兹尼神殿 → 徒步爬 800 级台阶上宏伟的修道院(Monastery) → 若逢周一/三/四晚可看佩特拉之夜。",
+          "<strong>Day 3（火星沙漠）：</strong>上午开车 1.5h 赴瓦迪拉姆(Wadi Rum) → 报贝都因四驱皮卡半日深入红沙丘与天然石桥 → 入住火星全景星空帐篷。",
+          "<strong>Day 4：</strong>看沙漠日出 → 沿沙漠公路开回安曼机场还车直飞回家。"
+        ],
+        tips: [
+          "出发前务必在官网购买 Jordan Pass（70 JOD 起）：只要在约旦住满 3 晚，直接免掉 40 JOD 落地签费，还打包佩特拉(单买就要 50 JOD)与瓦迪拉姆门票，立省大几百！",
+          "出行前留意中东区域实时空域与航司运行公告，优先航司官网直订可退改票。"
+        ]
+      },
+      {
+        id: "luxor", rank: 3, tier: "S", name: "埃及 · 卢克索神庙深度", en: "Luxor · Karnak & Valley of Kings", country: "埃及",
+        coords: [25.6872, 32.6396], duration: "3-4天", budget: "¥3,200–4,200", budgetNum: 3200, flightHrs: 3.5,
+        bestTime: "10月底–次年3月", seasons: ["Q1","Q4"], visa: "落地签 $30 USD",
+        awe: 5, ease: 5, tags: ["免签", "古文明", "3-4天"],
+        img: "https://images.unsplash.com/photo-1678889413426-83eb3d7b0d67?auto=format&fit=crop&w=1080&q=80",
+        summary: "全球最大露天博物馆！帝王谷彩色法老陵墓 + 卡尔纳克巨柱神庙 + 全球最便宜日出热气球。",
+        why: "你已经刷完开罗了，把卢克索单独切片直飞索哈杰(HMB)落地打车 2.5 小时直达，彻底免去开罗 10 小时夜火车折腾，预算完美复刻你的开罗 ¥3,300 战绩！",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH 乘 Air Arabia 直飞索哈杰(HMB) → 提前约包车 2.5h 抵卢克索 → 傍晚逛亮灯后绝美的卢克索神庙。",
+          "<strong>Day 2（西岸巅峰）：</strong>凌晨 5 点坐尼罗河西岸日出热气球（仅 ¥350–500/人！）→ 落地直奔帝王谷(必加购拉美西斯五/六世彩绘墓KV9) + 哈特谢普苏特女王神庙 + 门农巨像。",
+          "<strong>Day 3（东岸震撼）：</strong>上午深度逛卡尔纳克神庙 134 根参天巨柱大厅 → 下午租三角帆船在尼罗河发呆看落日，或包车北上 1.5h 看色彩保存最完美的丹达拉神庙(Dendera)。",
+          "<strong>Day 4：</strong>包车返回索哈杰机场直飞回阿布扎比。"
+        ],
+        tips: [
+          "卢克索 5–9 月酷热达 42–46°C 且神庙无遮挡，务必锁在 11–3 月凉季去！",
+          "西岸神庙分散，在酒店提前谈好一天带空调包车只要 $25–35；日出热气球选第一飞（Sunrise Flight）光线最炸裂。"
+        ]
+      },
+      {
+        id: "dahab", rank: 4, tier: "S", name: "埃及 · 沙姆与达哈卜深潜", en: "Dahab Blue Hole & Red Sea Diving", country: "埃及",
+        coords: [28.5091, 34.5136], duration: "4天", budget: "¥3,500–4,500", budgetNum: 3500, flightHrs: 3.5,
+        bestTime: "3–5月、9–11月 (全年可潜)", seasons: ["Q2","Q4"], visa: "西奈14天免签 / $30落地签",
+        awe: 5, ease: 5, tags: ["免签", "潜水", "3-4天"],
+        img: "https://images.unsplash.com/photo-1660151176858-d0bcaab0dbdb?auto=format&fit=crop&w=1080&q=80",
+        summary: "OW 潜证终极平价圣地！红海世界级玻璃水珊瑚墙 + 达哈卜蓝洞/峡谷岸潜，顺手升 AOW！",
+        why: "从迪拜直飞沙姆沙伊赫仅 3.5 小时，彻底省掉开罗往返 14 小时沙漠夜巴。达哈卜岸潜一潜仅 ¥200–300，吃住极便宜，性价比碾压东南亚与澳洲大堡礁！",
+        itinerary: [
+          "<strong>Day 1：</strong>DXB 乘 flydubai 直飞沙姆沙伊赫(SSH) → 约车 1h 沿红海公路抵嬉皮潜水小镇达哈卜(Dahab) → 潜店试装备、海边地毯躺平吃烤鱼。",
+          "<strong>Day 2（经典两潜）：</strong>上午潜 Lighthouse 珊瑚花园适应耳压 → 下午潜著名的 Canyon（水下光柱峡谷，拍照封神！）。",
+          "<strong>Day 3（蓝洞打卡）：</strong>上午打卡世界闻名的 Blue Hole 蓝洞 + Bells 悬崖放流（OW 按深度规范沿外墙安全潜游，绝不盲目下穿拱门！）→ 下午可选第三潜 Islands 珊瑚迷宫。",
+          "<strong>Day 4（禁飞日）：</strong>遵守潜水后 24 小时禁飞准则！白天海边咖啡馆写点论文/逛沙滩，或前一晚夜爬西奈山看日出 → 傍晚返沙姆飞回迪拜。"
+        ],
+        tips: [
+          "西奈半岛（沙姆机场入境且只待沙姆/达哈卜/圣凯瑟琳）享免费 Sinai Only 14 天印章，连 $30 签证费都能省！",
+          "想升 PADI AOW 的话，达哈卜两天 5 潜含证只要 ¥1,800–2,200，全球最便宜；随身带 OW 证及潜水日志。"
+        ]
+      },
+      {
+        id: "socotra", rank: 5, tier: "S", name: "也门 · 索科特拉岛", en: "Socotra · Alien Dragon's Blood Island", country: "也门",
+        coords: [12.4634, 53.8237], duration: "7-8天", budget: "¥18,000–24,000", budgetNum: 18000, flightHrs: 2.5,
+        bestTime: "2–4月巅峰 (10–4月可去)", seasons: ["Q1","Q2"], visa: "地接社代办专属纸质签",
+        awe: 5, ease: 3, tags: ["徒步", "7-9天", "稀缺孤品"],
+        img: "https://upload.wikimedia.org/wikipedia/commons/2/24/Dragonblood_tree_in_Socotra_2.jpg",
+        summary: "地球上最像外星的秘境！37% 独有物种、巨型伞状龙血树森林、白沙丘直落印度洋与无边悬崖泳池。",
+        why: "从中国出发几乎不可能轻松触及的终极梦想清单，而阿联酋/沙特正是前往索科特拉岛的唯一黄金门户——趁读博待在海湾期间圆梦，含金量拉满！",
+        itinerary: [
+          "<strong>Day 1–2：</strong>抵达哈迪布(Hadibo) → Detwah 绝美翡翠潟湖扎营 → 乘渔船前往完全无人的 Shoab 白沙滩，沿途偶遇成群跃出水面的野生海豚。",
+          "<strong>Day 3–4（核心外星秘境）：</strong>四驱越野车爬上 Diksam 高原与 Firhmin 森林，穿越数千棵百年龙血树；徒步 Wadi Dirhur 峡谷泳池。",
+          "<strong>Day 5：</strong>南岸 Zahek 沙漠白沙丘 + Omak 印度洋海岸浮潜露营看满天银河。",
+          "<strong>Day 6–7：</strong>攀爬 Arher 贴海巨型白沙丘看日出 → 徒步 Homhil 保护区泡面向阿拉伯海的天然石潭无边泳池 → Day 8 飞返。"
+        ],
+        tips: [
+          "2026年航线重要变动：此前 Air Arabia 从阿布扎比(AUH)直飞，2026 年内部分班次调整为经沙特吉达(JED)乘也门航空周班——务必先向岛上正规地接社确认最新包机点（经吉达正好用你的 UAE 沙特年签衔接！）。",
+          "必须跟 7 晚全包持牌团，全程野外露营为主、条件原生态，带好充气枕、湿巾、充电宝与高倍防晒；6–9 月印度洋大风季风封岛切勿前往。"
+        ]
+      },
+      {
+        id: "safari", rank: 6, tier: "S", name: "东非 · 肯尼亚/坦桑动物大迁徙", en: "Maasai Mara & Serengeti Safari", country: "肯尼亚 / 坦桑尼亚",
+        coords: [-1.5000, 35.1400], duration: "7-9天", budget: "¥11,000–22,000", budgetNum: 11000, flightHrs: 5,
+        bestTime: "7–10月过河 / 1–2月产崽", seasons: ["Q1","Q3"], visa: "肯尼亚eTA $30 / 坦桑$50",
+        awe: 5, ease: 4, tags: ["避暑", "7-9天"],
+        img: "https://images.unsplash.com/photo-1597877774402-d04cad0b7596?auto=format&fit=crop&w=1080&q=80",
+        summary: "《动物世界》现场震撼！百万角马天河之渡、非洲五霸贴脸猎杀、乞力马扎罗雪山下的大象群。",
+        why: "从中国飞东非往返机票常年 ¥8,000+ 且耗时 16–20 小时；阿布扎比/迪拜直飞内罗毕仅 5 小时，直接省下大几千机票和整两天舟车劳顿！",
+        itinerary: [
+          "<strong>高性价比线（肯尼亚 7 天，¥1.1–1.7万）：</strong>AUH直飞内罗毕 → 安博塞利国家公园(2天拍乞力马扎罗雪山象群) → 纳瓦沙湖乘船看河马+地狱之门骑行 → 马赛马拉核心保护区(3天追狮群、猎豹与马拉河角马过河)。",
+          "<strong>顶配史诗线（坦桑北线 7–8 天，¥1.5–2.2万）：</strong>飞乞力马扎罗机场(JRO) → 塔兰吉雷大象与猴面包树 → 塞伦盖蒂大草原(3天) → 恩戈罗恩戈罗火山口(1天看齐全部非洲五霸)。"
+        ],
+        tips: [
+          "预算敏感强推在 SafariBookings 找口碑本地社拼 6 人顶棚越野车团（Budget Camping / Mid-range Lodge），比国内定制团便宜一半以上。",
+          "肯尼亚已全面取消落地签，行前至少 5 天官网申 eTA($30)；坦桑尼亚进园门票高，但动物密度与草原原始感更绝。"
+        ]
+      },
+      {
+        id: "switzerland", rank: 7, tier: "S", name: "瑞士 · 少女峰与马特洪峰", en: "Zermatt Matterhorn & Jungfrau Alps", country: "瑞士",
+        coords: [46.0207, 7.7491], duration: "4-5天", budget: "¥8,500–12,000", budgetNum: 8500, flightHrs: 6.5,
+        bestTime: "6–9月徒步 / 1–3月滑雪", seasons: ["Q1","Q3"], visa: "申根签",
+        awe: 5, ease: 4, tags: ["申根", "避暑", "徒步"],
+        img: "https://images.unsplash.com/photo-1783515816422-ff2ac84e7058?auto=format&fit=crop&w=1080&q=80",
+        summary: "阿尔卑斯山终极美学！格林德瓦梦幻山坡、72 条瀑布山谷、采尔马特马特洪峰日照金山与湖面完美倒影。",
+        why: "Etihad 每天从阿布扎比直飞苏黎世(ZRH)仅 6.5 小时，瑞士铁路无缝衔接雪山脚下，连租车都省了——48°C 盛夏飞去雪山徒步简直天堂。",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH直飞苏黎世 → 火车 2h 抵因特拉肯/格林德瓦(Grindelwald) → 傍晚拍梦幻山坡与艾格峰北壁。",
+          "<strong>Day 2（少女峰区）：</strong>坐缆车上 First 山走免费悬崖步道 + 往返 2h 徒步巴克普湖(Bachalpsee) → 下午逛劳特布龙嫩瀑布谷与悬崖村米伦(Mürren)。",
+          "<strong>Day 3（马特洪峰）：</strong>乘全景景观火车 2.5h 抵无车环保小镇采尔马特(Zermatt) → 坐 Gornergrat 齿轮火车 360° 贴脸看马特洪峰与冰川。",
+          "<strong>Day 4：</strong>清晨 6 点在小镇桥头拍马特洪峰日照金山 → 走五湖徒步(5-Seenweg)拍 Stellisee 完美倒影 → 晚返苏黎世。",
+          "<strong>Day 5：</strong>逛苏黎世老城与湖畔，直飞回阿布扎比。"
+        ],
+        tips: [
+          "4–5 天深度玩雪山，算好账买「瑞士半价卡(Half Fare Card, 120 CHF)」通常比全价通票更省钱！",
+          "瑞士餐厅一顿动辄 ¥250+，多利用 Coop / Migros 超市烤鸡、沙拉、三明治与青旅厨房，5 天餐饮能直接省 ¥2,000。"
+        ]
+      },
+      {
+        id: "istanbul", rank: 8, tier: "S", name: "土耳其 · 伊斯坦布尔纯玩", en: "Istanbul · Crossroads of Empires", country: "土耳其",
+        coords: [41.0082, 28.9784], duration: "4天", budget: "¥3,500–4,800", budgetNum: 3500, flightHrs: 4.5,
+        bestTime: "4–5月、9–10月", seasons: ["Q2","Q4"], visa: "90天免签 (2026新政)",
+        awe: 5, ease: 5, tags: ["免签", "古文明", "3-4天"],
+        img: "https://images.unsplash.com/photo-1588320726840-1ba9c08d497a?auto=format&fit=crop&w=1080&q=80",
+        summary: "左手欧洲、右手亚洲的千年帝国之都！圣索菲亚穹顶、博斯普鲁斯海峡渡轮日落与满城治愈猫猫。",
+        why: "2026年1月起中国护照正式 90 天免签！AUH 廉航直飞仅 4.5 小时，单拎出 4 天慢逛这座世界前五的历史名城，不赶路、最纯粹。",
+        itinerary: [
+          "<strong>Day 1（老城帝国轴线）：</strong>圣索菲亚大教堂(二楼游客层) + 蓝色清真寺(免费) + 地下水宫(美杜莎石柱) → 傍晚去苏莱曼尼耶清真寺露台免费看金角湾绝美日落。",
+          "<strong>Day 2（欧亚跨洲日）：</strong>坐只要 ¥10 的本地通勤渡轮横渡博斯普鲁斯海峡去亚洲区 Kadıköy 吃平价美食与喝精品咖啡 → 逛彩色房屋社区 Balat。",
+          "<strong>Day 3（现代与皇宫）：</strong>多尔玛巴赫切新皇宫或托普卡帕老皇宫 → 独立大街坐红色复古叮当车 → 加拉太塔周边喝土耳其红茶看夜景。",
+          "<strong>Day 4：</strong>大巴扎/香料市场采购软糖与红茶，下午飞回阿布扎比。"
+        ],
+        tips: [
+          "土耳其近年通胀严重，热门古迹外宾门票涨价明显（托普卡帕/地下水宫等约 €25–50），建议挑 2–3 个最核心的买，把免费清真寺、海峡轮渡和老街漫步玩透！",
+          "机场买一张 Istanbulkart 交通卡，地铁、电车、跨海渡轮全通，千万别在街边坐不打表的出租车。"
+        ]
+      },
+      {
+        id: "kazbegi", rank: 9, tier: "S", name: "格鲁吉亚 · 第比利斯与卡兹别克", en: "Tbilisi & Kazbegi Caucasus Peaks", country: "格鲁吉亚",
+        coords: [42.6591, 44.6433], duration: "4天", budget: "¥3,200–4,200", budgetNum: 3200, flightHrs: 3.5,
+        bestTime: "5–6月、9–10月 / 1–3月滑雪", seasons: ["Q1","Q2","Q4"], visa: "30天免签",
+        awe: 5, ease: 5, tags: ["免签", "徒步", "3-4天"],
+        img: "https://images.unsplash.com/photo-1507194615470-9ed0f7dafe99?auto=format&fit=crop&w=1080&q=80",
+        summary: "“上帝的后花园”！瑞士级高加索雪山、云端孤傲的圣三一教堂、8000 年陶罐葡萄酒与超低物价。",
+        why: "Air Arabia Abu Dhabi 直飞第比利斯仅 3.5 小时且 30 天免签！只切东线经典三角（第比利斯+卡兹别克+红酒镇），避开 7 小时进巴统的长途车，花 ¥3,500 玩出瑞士的震撼！",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH直飞第比利斯(TBS) → 逛硫磺浴区、和平桥、坐缆车上纳里卡拉古堡看满城暖灯夜景 → 吃现烤爆汁灌汤包(Khinkali)与陶罐红酒。",
+          "<strong>Day 2（高加索史诗公路）：</strong>包车沿格鲁吉亚军事大道北上 → 打卡安南努利翡翠湖古堡 + 俄格友谊纪念碑悬崖壁画 → 住卡兹别克 Rooms Hotel（或同山谷平价露台民宿）直面雪山。",
+          "<strong>Day 3（云端教堂徒步）：</strong>清晨徒步或拼越野车登海拔 2,170 米的 Gergeti 圣三一教堂拍卡兹别克雪峰同框 → 下午顺路逛古都姆茨赫塔返回第比利斯。",
+          "<strong>Day 4：</strong>上午去干桥跳蚤市场淘苏联复古勋章/相机，或半日快闪红酒小镇西格纳吉 → 傍晚直飞回家。"
+        ],
+        tips: [
+          "市区打车用 Bolt App 便宜到感人（10 分钟车程只要 ¥10–15）；第比利斯去卡兹别克可在 GoTrip.ge 官网明码标价包带司机专车，全程停景点只要 ¥300–400/车！",
+          "1–3 月军事大道上的古多里(Gudauri)滑雪场雪票只要欧洲 1/3，滑雪党冬天冲超爽。"
+        ]
+      },
+      {
+        id: "norway", rank: 10, tier: "S", name: "挪威 · 峡湾徒步 / 罗弗敦极光", en: "Norwegian Fjords & Lofoten Aurora", country: "挪威",
+        coords: [68.2086, 13.8829], duration: "5-7天", budget: "¥8,500–12,000", budgetNum: 8500, flightHrs: 7,
+        bestTime: "6–8月徒步 / 10–3月极光", seasons: ["Q1","Q3","Q4"], visa: "申根签",
+        awe: 5, ease: 4, tags: ["申根", "避暑", "徒步"],
+        img: "https://images.unsplash.com/photo-1593378026483-2a1fd46a35bd?auto=format&fit=crop&w=1080&q=80",
+        summary: "夏看午夜太阳+布道石/恶魔之舌悬崖峡湾；冬追北极圈罗弗敦群岛红色渔屋与漫天绿光极光！",
+        why: "从国内飞北极圈罗弗敦要转 2 次机、飞 18–22 小时；从迪拜直飞奥斯陆仅 7 小时再转 1 小时国内线直落北极圈，彻底摆脱倒时差噩梦！",
+        itinerary: [
+          "<strong>冬春极光线（5–6天 · 罗弗敦）：</strong>DXB飞奥斯陆转 Evenes(EVE) 提车 → 开全球最美 E10 景观公路 → 住 Reine / Hamnøy 百年红色渔夫木屋 → 追极光、爬 Reinebringen 观景台(冬季注意冰爪安全)、逛 A 镇与 Henningsvær 孤岛足球场。",
+          "<strong>盛夏避暑线（5–6天 · 西部峡湾）：</strong>飞卑尔根/斯塔万格 → 徒步吕瑟峡湾布道石(Pulpit Rock, 4h) + 挑战硬核恶魔之舌(Trolltunga, 10h) + 坐松恩峡湾高山小火车(Flåm)。"
+        ],
+        tips: [
+          "挪威吃饭极贵，但超市三文鱼极便宜且品质封神！选带厨房的渔夫木屋(Rorbu)自己煎三文鱼、煮意面，每天餐饮只要 ¥100！",
+          "同档期备选彩蛋：冰岛(7天南岸蓝冰洞+黑沙滩+极光)从 AUH 经欧洲中转 10–11h 也很顺，预算约 ¥11,000–15,000。"
+        ]
+      },
+      {
+        id: "austria", rank: 11, tier: "A", name: "奥地利湖区 + 德国国王湖", en: "Hallstatt · Gosausee · Königssee", country: "奥地利 / 德国",
+        coords: [47.5622, 13.6493], duration: "4-5天", budget: "¥6,000–8,500", budgetNum: 6000, flightHrs: 6.5,
+        bestTime: "5–6月、9–10月秋色", seasons: ["Q2","Q3","Q4"], visa: "申根签",
+        awe: 5, ease: 4, tags: ["申根", "避暑", "徒步"],
+        img: "https://images.unsplash.com/photo-1729040242606-f995c64a35ac?auto=format&fit=crop&w=1080&q=80",
+        summary: "瑞士颜值、6 折物价！一次打包德国国王湖镜面雪山、奥地利哈尔施塔特、戈绍湖与萨尔茨堡。",
+        why: "Etihad 从 AUH 直飞慕尼黑(MUC)与维也纳(VIE)仅 6–6.5h，flydubai 从 DXB 甚至直飞萨尔茨堡(SZG)！慕尼黑提车开 1.5 小时直接进湖光山色。",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH直飞慕尼黑提车开 1.5h 赴贝希特斯加登(Berchtesgaden) → 魔法森林与拉姆绍明信片小教堂。",
+          "<strong>Day 2（德国国王湖）：</strong>乘第一班静音电动船进国王湖内湖(Salet) → 徒步 15 分钟看 Obersee 上湖牛奶屋与阿尔卑斯镜面倒影。",
+          "<strong>Day 3（奥地利湖区）：</strong>清晨 8 点前抢拍无人的哈尔施塔特明信片机位 → 下午去人少十倍、颜值爆表的戈绍湖(Gosausee)环湖徒步。",
+          "<strong>Day 4：</strong>圣沃尔夫冈湖坐蒸汽齿轮小火车登沙夫山(Schafberg) 360° 俯瞰七大湖 → 傍晚逛莫扎特故乡萨尔茨堡老城。",
+          "<strong>Day 5：</strong>返回慕尼黑/萨尔茨堡机场还车直飞回家。"
+        ],
+        tips: [
+          "德国开车进入奥地利高速前，务必在边境加油站或官网买奥地利 10 日高速票(Vignette，约 €12)，漏买抓拍罚款 €120+！",
+          "哈尔施塔特镇内停车极贵且住宿少，住对岸 Obertraun 或 20 分钟车程的 Bad Ischl 便宜一半且安静得多。"
+        ]
+      },
+      {
+        id: "antalya", rank: 12, tier: "A", name: "土耳其 · 安塔利亚与 D400 海岸", en: "Antalya · Kaş · Ölüdeniz Fethiye", country: "土耳其",
+        coords: [36.5494, 29.1157], duration: "4天", budget: "¥3,800–5,200", budgetNum: 3800, flightHrs: 4.5,
+        bestTime: "5–6月、9–10月", seasons: ["Q2","Q4"], visa: "90天免签",
+        awe: 5, ease: 4, tags: ["免签", "3-4天"],
+        img: "https://images.unsplash.com/photo-1569660073216-1a6762baad6a?auto=format&fit=crop&w=1080&q=80",
+        summary: "全球最美沿海自驾公路 D400、卡什果冻蓝海湾、费特希耶 2,000 米死海高空滑翔伞！",
+        why: "直接飞安塔利亚(AYT)跳过伊斯坦布尔，把土耳其最顶级的地中海蓝切片式玩透，免签+廉航性价比极高。",
+        itinerary: [
+          "<strong>Day 1：</strong>直飞安塔利亚(AYT)提车 → 逛 Kaleiçi 悬崖老城与罗马海港，吃海边烤羊排。",
+          "<strong>Day 2（最美D400公路）：</strong>沿 D400 向西自驾 → 停靠 Kaputaş 悬崖绝美果冻海滩 → 入住文艺海滨小镇卡什(Kaş)，看海湾日落。",
+          "<strong>Day 3（滑翔伞巅峰）：</strong>开 1.5h 抵费特希耶死海(Ölüdeniz) → 登巴巴达格山体验 2,000 米高空双人滑翔伞俯瞰蓝白潟湖 → 下午可选跳岛游或蝴蝶谷观景。",
+          "<strong>Day 4：</strong>上午返程顺逛保存最完整的阿斯潘多斯古罗马剧场 → 安塔利亚机场还车飞回。"
+        ],
+        tips: [
+          "费特希耶滑翔伞建议选上午 9–11 点或日落前班次，选正规老牌公司（如 Gravity / Reaction），提前谈好是否含 GoPro 360 视频费。",
+          "7–8 月地中海沿岸酷热 38°C+ 且欧洲度假客爆满，5–6 月和 9–10 月水温舒服且酒店便宜 40%。"
+        ]
+      },
+      {
+        id: "samarkand", rank: 13, tier: "A", name: "乌兹别克 · 撒马尔罕与布哈拉", en: "Samarkand Registan & Bukhara", country: "乌兹别克斯坦",
+        coords: [39.6542, 66.9597], duration: "3-4天", budget: "¥3,200–4,200", budgetNum: 3200, flightHrs: 3.5,
+        bestTime: "4–5月、9–10月", seasons: ["Q2","Q4"], visa: "30天互免签证",
+        awe: 5, ease: 4, tags: ["免签", "古文明", "3-4天"],
+        img: "https://images.unsplash.com/photo-1792201672787-ab82d47a1ffe?auto=format&fit=crop&w=1080&q=80",
+        summary: "丝绸之路蓝瓷建筑美学巅峰！雷吉斯坦广场夜灯、夏伊辛达琉璃长廊与千年布哈拉古城。",
+        why: "2025年6月已生效 30 天互免！果断切掉偏远的希瓦，只刷最顶级的撒马尔罕+布哈拉（两城高铁仅 1.5h），抓饭烤串人均 ¥25，完美对标开罗神价！",
+        itinerary: [
+          "<strong>Day 1：</strong>DXB直飞撒马尔罕(SKD)或AUH Air Arabia直飞塔什干转高铁2h → 傍晚直奔雷吉斯坦广场(Registan)看蓝调亮灯与音乐灯光秀。",
+          "<strong>Day 2（撒马尔罕蓝瓷震撼）：</strong>早 7 点冲夏伊辛达陵墓(Shah-i-Zinda)拍无人梦幻蓝瓷长廊 → 比比哈努姆大清真寺 → 古尔·埃米尔帖木儿陵墓 → 吃超香手抓饭(Plov)。",
+          "<strong>Day 3（布哈拉千年慢城）：</strong>乘高速列车 1.5h 抵布哈拉 → 逛卡扬宣礼塔、雅克城堡、波伊卡扬广场与百年圆顶丝路集市，在老城茶馆发呆。",
+          "<strong>Day 4：</strong>高铁返回撒马尔罕/塔什干机场直飞回家。"
+        ],
+        tips: [
+          "Afrosiyob 西班牙高铁票极其抢手，一定要提前 3–4 周在官方 `eticket.railway.uz` App 抢票！",
+          "当地打车用 Yandex Go 绑卡或付现金，15 分钟车程常不到 ¥10；7–8 月 42°C 酷暑避雷。"
+        ]
+      },
+      {
+        id: "morocco", rank: 14, tier: "A", name: "摩洛哥 · 撒哈拉与蓝城大环线", en: "Sahara · Chefchaouen · Marrakech", country: "摩洛哥",
+        coords: [35.1688, -5.2636], duration: "8-9天", budget: "¥8,400–13,000", budgetNum: 8400, flightHrs: 8,
+        bestTime: "3–5月、9–11月", seasons: ["Q2","Q4"], visa: "90天免签",
+        awe: 5, ease: 4, tags: ["免签", "古文明", "7-9天"],
+        img: "https://images.unsplash.com/photo-1693063360170-079be2b1871e?auto=format&fit=crop&w=1080&q=80",
+        summary: "北非色彩调色盘！撒哈拉红沙丘星空、蓝色山城舍夫沙万、菲斯千年皮革染坊与马拉喀什不眠广场。",
+        why: "从中国飞摩洛哥单程动辄 18–24 小时极度煎熬；阿布扎比 Etihad 直飞卡萨布兰卡仅 8 小时且免签 90 天，用春假/开斋节一次走完最划算！",
+        itinerary: [
+          "<strong>Day 1–2：</strong>AUH直飞卡萨布兰卡(CMN)看海上哈桑二世清真寺 → 火车/包车北上首都拉巴特与梦幻蓝色山城舍夫沙万(Chefchaouen)。",
+          "<strong>Day 3–4：</strong>清晨拍无人蓝城阶梯 → 南下菲斯(Fes)穿梭 9,000 条中世纪麦地那迷宫与千年皮革染坊。",
+          "<strong>Day 5–6（撒哈拉高潮）：</strong>翻越阿特拉斯雪山进梅尔祖卡(Merzouga) → 骑骆驼进红沙丘看日落 → 住豪华帐篷营地围篝火看银河。",
+          "<strong>Day 7–8：</strong>经托德拉峡谷与《权游》古堡艾本哈杜抵马拉喀什 → 逛马约尔花园(YSL蓝)、巴伊亚宫与德吉玛不眠夜市 → Day 9 回卡萨飞返。"
+        ],
+        tips: [
+          "摩洛哥不适合拆成 3–4 天，建议攒 8–9 天拼 4 人包车走顺时针闭环；老城麦地那拒绝热情带路的“野导游”，提前下载 Maps.me 离线地图。",
+          "住传统中庭庭院民宿(Riad)体验感远超连锁酒店，砍价从开价 1/3 谈起。"
+        ]
+      },
+      {
+        id: "seychelles", rank: 15, tier: "A", name: "塞舌尔 · 花岗岩海滩跳岛", en: "Seychelles · La Digue & Praslin", country: "塞舌尔",
+        coords: [-4.3591, 55.8270], duration: "4天", budget: "¥6,400–9,000", budgetNum: 6400, flightHrs: 4.5,
+        bestTime: "4–5月、10–11月", seasons: ["Q2","Q4"], visa: "免签 + 行前在线ETA",
+        awe: 5, ease: 4, tags: ["免签", "潜水", "3-4天"],
+        img: "https://images.unsplash.com/photo-1624964562774-9d27c0c7d27f?auto=format&fit=crop&w=1080&q=80",
+        summary: "全球海滩颜值巅峰！亿年花岗岩巨石海滩、世界唯一海椰子森林、骑单车撸百年野生巨型象龟。",
+        why: "从中国几乎没有直飞，往返要转机折腾 16 小时+；阿布扎比直飞马埃岛仅 4.5 小时！放弃一晚 ¥5,000 的奢华酒店，住海边本地民宿 + 坐渡轮跳岛，性价比高得多！",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH直飞马埃岛(SEZ) → 坐 Cat Cocos 高速渡轮(1h)直抵普拉兰岛(Praslin) → 下午躺平全球十佳海滩 Anse Lazio。",
+          "<strong>Day 2（普拉兰）：</strong>上午逛世界遗产五月谷(Vallée de Mai)看史前海椰子林 → 下午出海 Curieuse 岛近距离喂数百只百年野生陆龟 + St Pierre 小岛浮潜。",
+          "<strong>Day 3（拉迪格巅峰）：</strong>坐 15 分钟渡轮登几乎无汽车的拉迪格岛(La Digue) → 租辆单车环岛打卡德阿让海滩(Anse Source d'Argent)亿年巨石与透明独木舟。",
+          "<strong>Day 4：</strong>上午最后一次下海浮潜，下午乘渡轮回马埃岛赶晚班机直飞阿布扎比。"
+        ],
+        tips: [
+          "行前务必在官方 `seychelles.govtas.com` 填报电子旅行授权 ETA（官方标准费约 €10，切勿点到高价中介钓鱼站！）。",
+          "4–5 月和 10–11 月是信风交替期，海面最平、水下能见度最好、海草最少；餐食多吃本地 Takeaway 盒饭（¥35–50/份，鲜鱼咖喱超香！）。"
+        ]
+      },
+      {
+        id: "croatia", rank: 16, tier: "A", name: "克罗地亚 · 杜城与十六湖", en: "Dubrovnik · Hvar · Plitvice Lakes", country: "克罗地亚",
+        coords: [42.6507, 18.0944], duration: "5天", budget: "¥6,000–8,500", budgetNum: 6000, flightHrs: 6,
+        bestTime: "5–6月、9–10月", seasons: ["Q2","Q3","Q4"], visa: "申根签",
+        awe: 5, ease: 4, tags: ["申根", "避暑", "徒步"],
+        img: "https://images.unsplash.com/photo-1750624580601-38c1f151d0e5?auto=format&fit=crop&w=1080&q=80",
+        summary: "亚得里亚海蓝宝石！《权力的游戏》君临城杜布罗夫尼克红瓦海墙 + 欧洲九寨沟十六湖瀑布群。",
+        why: "flydubai 从迪拜直飞杜布罗夫尼克(DBV，夏季)与萨格勒布(ZAG)仅 6 小时！克罗地亚已入申根，一次把红瓦古城、果冻海岛和翡翠瀑布全收。",
+        itinerary: [
+          "<strong>Day 1–2（杜布罗夫尼克）：</strong>直飞 DBV → 买 Dubrovnik Pass 登古老城墙绕城俯瞰红屋顶与蓝海 → 坐缆车上 Srđ 山顶看君临城全景日落 → 可选包车 2h 顺刷隔壁黑山科托尔峡湾！",
+          "<strong>Day 3（跳岛与古城）：</strong>乘快船或沿最美亚得里亚海公路北上斯普利特(Split)逛戴克里先罗马皇宫，或快闪薰衣草果冻海岛 Hvar。",
+          "<strong>Day 4（欧洲九寨沟）：</strong>北上十六湖国家公园(Plitvice Lakes)，沿木栈道走 C 线穿越 16 座层叠翡翠湖泊与百米瀑布。",
+          "<strong>Day 5：</strong>开 2h 抵萨格勒布逛失恋博物馆与老城，直飞回迪拜。"
+        ],
+        tips: [
+          "买 24 小时 Dubrovnik Pass（价格与单买城墙门票几乎一样，但额外送全城多座博物馆和公交！）。",
+          "7–8 月巨型邮轮扎堆、城内人挤人且暴晒，5–6 月和 9 月下旬海水仍暖、体验爽十倍。"
+        ]
+      },
+      {
+        id: "amalfi", rank: 17, tier: "A", name: "意大利 · 阿马尔菲 / 西西里", en: "Positano Amalfi Coast & Sicily", country: "意大利",
+        coords: [40.6281, 14.4850], duration: "4-5天", budget: "¥6,000–8,500", budgetNum: 6000, flightHrs: 6.5,
+        bestTime: "4–6月、9–10月", seasons: ["Q2","Q4"], visa: "申根签",
+        awe: 5, ease: 4, tags: ["申根", "徒步"],
+        img: "https://images.unsplash.com/photo-1793032951507-8a100816e655?auto=format&fit=crop&w=1080&q=80",
+        summary: "南意电影级浪漫！波西塔诺彩色悬崖、众神之路徒步、庞贝古城，或西西里陶尔米纳+埃特纳活火山。",
+        why: "flydubai 直接从迪拜飞那不勒斯(NAP)和西西里卡塔尼亚(CTA)！落地不用像国内游客那样坐半天火车，直接一头扎进地中海悬崖与柠檬香。",
+        itinerary: [
+          "<strong>切片 A（阿马尔菲 4–5 天）：</strong>飞那不勒斯(或飞罗马转1h高铁) → 住性价比高的索伦托(Sorrento) → D2 坐渡轮打卡波西塔诺彩色悬崖与阿马尔菲小镇 → D3 徒步绝美悬崖步道「众神之路(Path of the Gods)」→ D4 庞贝古城遗址 + 那不勒斯吃全球第一老字号手工披萨。",
+          "<strong>切片 B（西西里东岸 4–5 天）：</strong>DXB直飞卡塔尼亚(CTA) → 陶尔米纳古希腊悬崖剧场看雪顶火山与大海 → 登欧洲最高活火山埃特纳(Etna)徒步 → 打卡《西西里的美丽传说》叙拉古(Syracuse)海滨老城。"
+        ],
+        tips: [
+          "阿马尔菲沿海悬崖公路极窄且难停车，**强烈建议放弃自驾**，住索伦托/萨莱诺，白天坐沿海渡轮(Ferry)跳镇看海景，不堵车还拍大片！",
+          "避开 8 月酷暑与天价房价，5 月和 9 月底柠檬花香四溢、性价比最佳。"
+        ]
+      },
+      {
+        id: "greece", rank: 18, tier: "A", name: "希腊 · 圣托里尼与雅典", en: "Santorini Oia & Athens Acropolis", country: "希腊",
+        coords: [36.4618, 25.3753], duration: "4-5天", budget: "¥6,000–8,500", budgetNum: 6000, flightHrs: 5,
+        bestTime: "5–6月、9–10月", seasons: ["Q2","Q3","Q4"], visa: "申根签",
+        awe: 5, ease: 4, tags: ["申根", "古文明"],
+        img: "https://images.unsplash.com/photo-1580671824652-8eb1557b849d?auto=format&fit=crop&w=1080&q=80",
+        summary: "爱琴海蓝白终极幻想！圣托里尼悬崖日落、火山口海景徒步与雅典卫城帕特农神庙。",
+        why: "阿布扎比 Etihad 直飞雅典仅 5 小时，且夏季阿联酋有直飞圣托里尼(JTR)/米克诺斯季节航班，直接省去耗时又易晕吐的爱琴海大渡轮！",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH直飞雅典(ATH) → 下午登雅典卫城看帕特农神庙 + 卫城博物馆 → 晚上在 Plaka 老城吃烤肉卷(Gyros)看卫城夜景。",
+          "<strong>Day 2（进驻爱琴海）：</strong>早班 45 分钟短飞圣托里尼（或夏季直接从阿联酋直飞 JTR）→ 住景色开阔且比 Oia 便宜一半的 Imerovigli 悬崖边看日落。",
+          "<strong>Day 3（火山悬崖徒步）：</strong>清晨 7 点去 Oia 拍无人蓝顶教堂与风车 → 走绝美 Fira 到 Oia 10km 悬崖海景步道 → 下午黑沙滩或红沙滩躺平。",
+          "<strong>Day 4–5：</strong>坐帆船出海看火山口温泉与日落晚餐 → 飞返阿布扎比。"
+        ],
+        tips: [
+          "圣托里尼没必要花 ¥4,000/晚住 Oia 核心网红洞穴房，选 Firostefani 或 Imerovigli 悬崖边同样直面火山口海景、人少且价格腰斩！",
+          "9 月中下旬至 10 月中旬海水依然温暖、夕阳极美，且避开了盛夏 40°C 炙烤和邮轮拥堵。"
+        ]
+      },
+      {
+        id: "maldives", rank: 19, tier: "A", name: "马尔代夫 · 居民岛深潜追鲸鲨", en: "Maldives · Dhigurah Whale Sharks", country: "马尔代夫",
+        coords: [3.5280, 72.9270], duration: "4天", budget: "¥4,400–6,800", budgetNum: 4400, flightHrs: 4,
+        bestTime: "11–4月干季 / 5–11月蝠鲼", seasons: ["Q1","Q4"], visa: "30天免签",
+        awe: 5, ease: 4, tags: ["免签", "潜水", "3-4天"],
+        img: "https://images.unsplash.com/photo-1654377128696-86a991d64b39?auto=format&fit=crop&w=1080&q=80",
+        summary: "专为 OW 潜证定制的周末玩法！放弃万元奢华水屋，直飞居民岛花平价潜野生鲸鲨与魔鬼鱼！",
+        why: "从阿布扎比/迪拜直飞马累仅 4 小时且 30 天免签！别人去马代花 3 万住水屋躺尸，你花 ¥5,000 住潜点核心居民岛，每天下海追鲸鲨、锤头鲨，爽翻天！",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH/DXB 晚班或早班直飞马累(MLE) → 乘快艇 1.5–2h 登南阿里环礁的 Dhigurah 居民岛（自带 3 公里绝美拖尾白沙滩！）。",
+          "<strong>Day 2（鲸鲨 & 魔鬼鱼）：</strong>跟岛上潜店出海 2 潜：上午寻访全年出没的野生鲸鲨，下午去 Manta Point 看巨型蝠鲼盘旋清洁站。",
+          "<strong>Day 3（深海珊瑚墙）：</strong>两潜沉船/珊瑚尖塔(Thila)看灰礁鲨、鹰鳐与成群海龟 → 傍晚走上 3 公里无人拖尾沙滩看印度洋橘子海日落。",
+          "<strong>Day 4（禁飞缓冲）：</strong>上午沙滩浮潜发呆（遵守深潜后 24h 禁飞），下午坐快艇返马累机场直飞阿联酋。"
+        ],
+        tips: [
+          "强推两大潜水神级居民岛：① Dhigurah（鲸鲨+蝠鲼+超长拖尾沙滩）；② Rasdhoo（马累出发快艇 1h，看锤头鲨+顶级潜点）。",
+          "行前 96 小时内务必在官方 `imuga.immigration.gov.mv` 免费填报入境二维码；居民岛禁酒且仅在指定 Bikini Beach 穿比基尼。"
+        ]
+      },
+      {
+        id: "spain", rank: 20, tier: "A", name: "西班牙 · 安达卢西亚 / 马略卡", en: "Granada Alhambra · Ronda · Mallorca", country: "西班牙",
+        coords: [37.1773, -3.5986], duration: "5天", budget: "¥6,000–8,500", budgetNum: 6000, flightHrs: 7.5,
+        bestTime: "3–5月、10–11月 / 岛5–9月", seasons: ["Q2","Q4"], visa: "申根签",
+        awe: 4, ease: 4, tags: ["申根", "古文明"],
+        img: "https://images.unsplash.com/photo-1788453854230-3e4c9bb0478b?auto=format&fit=crop&w=1080&q=80",
+        summary: "伊斯兰与欧洲美学交融巅峰！格拉纳达阿尔罕布拉宫、百米悬崖龙达古城，或直飞马略卡果冻海！",
+        why: "Etihad 从 AUH 直飞马德里/巴塞罗那，且 2026 夏季直飞地中海明珠帕尔马·马略卡(PMI)！西班牙是西欧物价最友好、阳光最灿烂、美食最对胃口的地方。",
+        itinerary: [
+          "<strong>切片 A（安达卢西亚 5 天 · 3–5月/10–11月）：</strong>AUH直飞马德里坐高铁 2.5h 南下 → 塞维利亚西班牙广场与弗拉门戈 → 自驾悬崖之城龙达(Ronda)拍百米新桥 → 格拉纳达阿尔罕布拉宫(伊斯兰建筑巅峰)与圣尼古拉斯观景台日落。",
+          "<strong>切片 B（马略卡岛 4–5 天 · 5–6月/9月）：</strong>AUH夏季直飞 PMI 提车 → 打卡 Caló des Moro 绝美悬崖果冻海湾 + 肖邦曾居住的复古山村瓦尔德莫萨(Valldemossa) + 德亚文艺海岸。"
+        ],
+        tips: [
+          "格拉纳达阿尔罕布拉宫(Alhambra)的纳斯里德宫门票**必须提前 2–3 个月在官网抢**，现场基本永远售罄！",
+          "安达卢西亚 7–8 月可达 42°C 烤箱模式，务必留给冬春季去；点一杯酒经常免费送 Tapas 小吃，超级省饭钱。"
+        ]
+      },
+      {
+        id: "zanzibar", rank: 21, tier: "B", name: "坦桑尼亚 · 桑给巴尔岛", en: "Zanzibar · Nungwi & Mnemba Atoll", country: "坦桑尼亚",
+        coords: [-5.7265, 39.2987], duration: "4天", budget: "¥5,000–6,800", budgetNum: 5000, flightHrs: 5.5,
+        bestTime: "6–10月、12–2月", seasons: ["Q1","Q3"], visa: "电子签 / 落地签 $50 USD",
+        awe: 4, ease: 4, tags: ["免签", "避暑", "潜水", "3-4天"],
+        img: "https://upload.wikimedia.org/wikipedia/commons/0/04/White_sandy_beach_at_Nungwi%2C_Zanzibar.jpg",
+        summary: "单刷东非顶级牛奶果冻海！跳过昂贵内陆小飞机与 Safari 团，4 天看白沙滩、潜环礁追海豚。",
+        why: "迪拜 flydubai 直飞桑给巴尔(ZNZ) 5.5 小时！单刷海岛比连大迁徙便宜三分之二，6–10 月正是桑岛最凉爽干爽的绝佳避暑期。",
+        itinerary: [
+          "<strong>Day 1：</strong>DXB直飞桑给巴尔(ZNZ) → 逛世界遗产石头城(Stone Town)千年雕花木门 → 傍晚去 Forodhani 海边夜市吃现烤龙虾与海鲜串。",
+          "<strong>Day 2（潜礁追海豚）：</strong>包车北上住最美无潮汐影响的 Nungwi / Kendwa 白沙滩 → 出海 Mnemba 环礁深潜/浮潜，高概率偶遇野生宽吻海豚。",
+          "<strong>Day 3（印度洋躺平）：</strong>乘传统木帆船(Dhow)出海 Nakupenda 退潮白沙洲野餐，或东岸打卡网红礁石餐厅 The Rock。",
+          "<strong>Day 4：</strong>上午最后泡一次牛奶蓝印度洋，下午飞返迪拜。"
+        ],
+        tips: [
+          "桑给巴尔东岸退潮时海水会退走一公里，想全天随时游泳一定选住西北角 Nungwi 或 Kendwa 海滩！",
+          "入境桑给巴尔需留意当地官方强制旅游保险政策（约 $44，行前核查最新官网 `visitzanzibar.go.tz` 要求）以及 $50 电子签/落地签。"
+        ]
+      },
+      {
+        id: "prague", rank: 22, tier: "B", name: "捷克布拉格 + 波兰克拉科夫", en: "Prague · Český Krumlov · Krakow", country: "捷克 / 波兰",
+        coords: [50.0755, 14.4378], duration: "4天", budget: "¥4,500–6,500", budgetNum: 4500, flightHrs: 6,
+        bestTime: "4–6月、9–10月 / 12月圣诞", seasons: ["Q2","Q4"], visa: "申根签",
+        awe: 4, ease: 4, tags: ["申根", "3-4天"],
+        img: "https://images.unsplash.com/photo-1641503843725-d171a3f260ef?auto=format&fit=crop&w=1080&q=80",
+        summary: "西欧一半物价的欧洲童话切片！查理大桥清晨薄雾、CK 红瓦小镇、波兰古城与塔特拉雪山。",
+        why: "Etihad 2025 年新开了 AUH 直飞布拉格(PRG)与华沙(WAW)航线，flydubai 也直飞布拉格和克拉科夫(KRK)！申根区里最容易实现低预算高质感的浪漫短途。",
+        itinerary: [
+          "<strong>切片 A（捷克 4 天）：</strong>AUH直飞布拉格(PRG) → D1 老城广场天文钟+傍晚莱特纳公园俯瞰百塔日落 → D2 早 6 点拍无人的查理大桥薄雾 + 布拉格城堡 → D3 坐大巴 2.5h 玩被伏尔塔瓦河环抱的童话小镇 CK(Český Krumlov) → D4 喝比矿泉水还便宜的皮尔森生啤飞回。",
+          "<strong>切片 B（波兰南线 4 天）：</strong>DXB直飞克拉科夫(KRK) → 中世纪古城 + 维利奇卡地下盐矿 + 南下扎科帕内(Zakopane)徒步塔特拉雪山海洋之眼冰川湖！"
+        ],
+        tips: [
+          "捷克和波兰不用欧元（分别用克朗 CZK 和兹罗提 PLN），全程直接刷零外币转换费的信用卡/Apple Pay，千万别在景区街边换汇点被坑手续费！",
+          "关注 Wizz Air 2027 春复航中欧低价线后，去布拉格/布达佩斯/维也纳机票还会更香。"
+        ]
+      },
+      {
+        id: "trabzon", rank: 23, tier: "B", name: "土耳其 · 黑海特拉布宗", en: "Trabzon · Uzungöl & Sumela", country: "土耳其",
+        coords: [40.6194, 40.2939], duration: "3-4天", budget: "¥3,200–4,200", budgetNum: 3200, flightHrs: 4,
+        bestTime: "6月–9月 (48°C避暑神选)", seasons: ["Q3"], visa: "90天免签",
+        awe: 4, ease: 5, tags: ["免签", "避暑", "徒步", "3-4天"],
+        img: "https://images.unsplash.com/photo-1583668083645-d855e28ec65e?auto=format&fit=crop&w=1080&q=80",
+        summary: "免签版瑞士小平替！20°C 云海高山木屋、乌宗湖松林倒影与挂在千尺绝壁上的苏梅拉修道院。",
+        why: "如果夏天不想花精力办申根签，又想 4 小时逃离阿布扎比 48°C 酷暑，Air Arabia Abu Dhabi 直飞特拉布宗(TZX) + 90 天免签就是最省心的绿肺避暑切片！",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH Air Arabia 直飞特拉布宗(TZX)落地提车 → 开 1.5h 进山住乌宗湖(Uzungöl)木屋，吸满 20°C 松林凉气。",
+          "<strong>Day 2（绝壁奇迹）：</strong>清晨拍云雾缭绕的乌宗湖 → 驱车探访紧贴垂直峭壁建造的千年苏梅拉修道院(Sumela Monastery)与原始森林瀑布。",
+          "<strong>Day 3（云端草原）：</strong>自驾艾德尔高原(Ayder)或 Sultan Murat 云海草甸，吃拉丝玉米芝士锅(Kuymak)与黑海鲜茶。",
+          "<strong>Day 4：</strong>慢悠悠逛黑海海岸集市，还车飞返阿布扎比。"
+        ],
+        tips: [
+          "黑海山区夏季多雾多阵雨，早晚凉至 12–15°C，一定要带防风冲锋衣！",
+          "特拉布宗是中东土豪最爱的夏季避暑地，7–8 月木屋紧俏，建议提前 1 个月订好车和民宿。"
+        ]
+      },
+      {
+        id: "armenia", rank: 24, tier: "B", name: "亚美尼亚 · 雪山悬崖修道院", en: "Yerevan · Khor Virap & Tatev", country: "亚美尼亚",
+        coords: [39.8783, 44.5761], duration: "3-4天", budget: "¥2,600–4,000", budgetNum: 2600, flightHrs: 3,
+        bestTime: "5–6月、9–10月", seasons: ["Q2","Q4"], visa: "90天免签",
+        awe: 4, ease: 5, tags: ["免签", "古文明", "3-4天"],
+        img: "https://images.unsplash.com/photo-1791736515282-7c6b6c0a665d?auto=format&fit=crop&w=1080&q=80",
+        summary: "世界首个基督教古国！深坑修道院拍圣山亚拉腊同框、绝壁千年修道院与世界最长高山缆车。",
+        why: "从中国几乎没有任何直飞航线；阿布扎比 Air Arabia 直飞埃里温仅 3 小时且 90 天免签，周末花 ¥3,000 就能体验极度沧桑静谧的高加索秘境。",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH直飞埃里温(EVN) → 爬粉红石头阶梯广场(Cascade)眺望亚拉腊雪山 → 晚上共和国广场看音乐喷泉、喝石榴酒吃烤肉。",
+          "<strong>Day 2（经典环线）：</strong>包车去深坑修道院(Khor Virap，拍亚拉腊圣山最佳机位) → 打卡红岩峡谷中的 Noravank 修道院 → 乘 5.7 公里世界最长悬索缆车「塔特夫之翼」飞越峡谷抵悬崖修道院 Tatev。",
+          "<strong>Day 3（蓝湖与石柱）：</strong>前往高加索明珠塞凡湖(Lake Sevan)吃烤白鱼 → 格加尔德凿岩修道院 + 加尼神庙 + 玄武岩「石头交响曲」奇观。",
+          "<strong>Day 4：</strong>逛周末 Vernissage 艺术跳蚤市场淘手工艺品，飞返阿布扎比。"
+        ],
+        tips: [
+          "上午 9–11 点云最少，是拍 Khor Virap 与背后 5,137 米亚拉腊雪山同框的唯一黄金窗口，下午经常起云挡山！",
+          "打车用 Yandex Go / GG App 极便宜，从机场进城只要 ¥25。"
+        ]
+      },
+      {
+        id: "baku", rank: 25, tier: "B", name: "阿塞拜疆 · 巴库与高加索滑雪", en: "Baku Flame Towers & Shahdag", country: "阿塞拜疆",
+        coords: [40.4093, 49.8671], duration: "3-4天", budget: "¥2,800–4,200", budgetNum: 2800, flightHrs: 3,
+        bestTime: "4–6月、9–10月 / 1–2月滑雪", seasons: ["Q1","Q2","Q4"], visa: "30天互免签证",
+        awe: 3, ease: 5, tags: ["免签", "3-4天"],
+        img: "https://images.unsplash.com/photo-1689366154860-a3f9d3878e69?auto=format&fit=crop&w=1080&q=80",
+        summary: "里海边的赛博“火焰塔”、扎哈最美流线建筑、千年丝路古城墙与冬季高加索平价滑雪场。",
+        why: "2025年7月已正式 30 天互免！AUH 直飞 3 小时说走就走，周末散心拍赛博大片或冬天去沙赫达格平价滑雪都很舒服。",
+        itinerary: [
+          "<strong>Day 1：</strong>AUH直飞巴库(GYD) → 逛巴库老城(Icherisheher)少女塔与希尔万沙宫殿 → 傍晚坐缆车登高地公园看三座火焰塔(Flame Towers)灯光秀与里海湾夜景。",
+          "<strong>Day 2（建筑与自然奇观）：</strong>打卡扎哈·哈迪德巅峰流线建筑阿利耶夫文化中心 → 下午去戈布斯坦史前岩画与咕噜冒泡的泥火山奇观。",
+          "<strong>Day 3（高加索一日）：</strong>冬季(1–2月)直奔沙赫达格(Shahdag)雪场平价滑雪；春秋季可北上丝路古村红村(Khinalug)或舍基(Sheki)看彩色玻璃汗王宫。",
+          "<strong>Day 4：</strong>里海滨海大道吃烤鲟鱼+喝阿塞拜疆红茶，直飞回阿布扎比。"
+        ],
+        tips: [
+          "巴库号称“风城”，春秋海边风极大记得带外套；Bolt 打车全市只要十几块人民币。",
+          "如果想同时打卡高加索，巴库与第比利斯之间注意陆路口岸政策变动，通常两地分开用周末直飞最省事。"
+        ]
+      },
+      {
+        id: "oman", rank: 26, tier: "B", name: "阿曼 · 峡谷泳池与塞拉莱（降级备选）", en: "Oman · Wadi Shab & Salalah Khareef", country: "阿曼",
+        coords: [22.8390, 59.2450], duration: "3天", budget: "¥2,400–4,000", budgetNum: 2400, flightHrs: 1.5,
+        bestTime: "北线11–4月 / 塞拉莱7月中–9月初", seasons: ["Q1","Q3","Q4"], visa: "14天免签",
+        awe: 3, ease: 5, tags: ["免签", "避暑", "3-4天"],
+        img: "https://images.unsplash.com/photo-1646654794909-5452244b72a7?auto=format&fit=crop&w=1080&q=80",
+        summary: "剔除与阿联酋重合的荒漠，只保留最独特的翡翠峡谷洞穴泳池、阿拉伯峡湾与 7–8 月绿色季风草原！",
+        why: "因为就在阿布扎比家门口（随时有空都能周末自驾去），降级为“不抢大假额度”的随时放风后花园，只挑最有差异化的水与绿玩！",
+        itinerary: [
+          "<strong>冬春周末片（北线水景 · 3天自驾）：</strong>阿布扎比开车 4.5h（或直飞 1h）赴马斯喀特 → D2 重点玩 Wadi Shab（徒步 45 分钟 + 游进隐秘窄岩洞看洞内瀑布！）+ Bimmah 天坑碧蓝泳池 → D3 逛苏丹卡布斯大清真寺与穆特拉老海滨集市返程。",
+          "<strong>盛夏避暑片（塞拉莱 · 7月中–9月初）：</strong>AUH Air Arabia 直飞塞拉莱(SLL) 2h → 专看 Khareef 印度洋季风把沙漠变成 24°C 云雾绿色草原、Wadi Darbat 瀑布群与悬崖喷水洞！"
+        ],
+        tips: [
+          "阿联酋自驾去阿曼，租车时必须提前向车行申请阿曼跨境保险(Orange Card + NOC)；14 天免签入境记得打印酒店单与保险单。",
+          "去 Wadi Shab 务必穿防滑涉水鞋并带手机防水袋，最后钻岩洞需要具备基础游泳能力。"
+        ]
+      },
+      {
+        id: "saudi", rank: 27, tier: "B", name: "沙特 · 仅留 AlUla / 吉达深潜（降级备选）", en: "Saudi Arabia · AlUla Hegra & Red Sea", country: "沙特阿拉伯",
+        coords: [26.6084, 37.9232], duration: "3天", budget: "¥3,200–6,000", budgetNum: 3200, flightHrs: 2.5,
+        bestTime: "AlUla 11–3月 / 红海 10–5月", seasons: ["Q1","Q4"], visa: "UAE居民年签 ~300 SAR",
+        awe: 4, ease: 5, tags: ["潜水", "3-4天"],
+        img: "https://images.unsplash.com/photo-1738006996209-40401cbd3664?auto=format&fit=crop&w=1080&q=80",
+        summary: "砍掉与阿联酋雷同的沙漠与都市，仅保留最具辨识度的千年石墓城 AlUla 或顺路吉达原生态红海深潜。",
+        why: "沙特大部地貌与阿联酋重合度高故降级；但若以后飞索科特拉要经吉达中转，顺手花 ~300 SAR 办一张 UAE 居民 1 年多次电子签，把 AlUla 和吉达红海顺路榨干超值！",
+        itinerary: [
+          "<strong>精华片 A（AlUla 3天 · 11–3月）：</strong>直飞埃尔奥拉(ULH) → 打卡联合国遗产 Hegra 纳巴泰千年巨石陵墓 → 世界最大镜面魔方建筑 Maraya → 傍晚大象岩篝火星空与 AlUla 老城夜市。",
+          "<strong>精华片 B（吉达红海深潜 3天 · 10–5月）：</strong>直飞吉达(JED) 2.5h → 出海两天潜原生态几乎无游客的红海珊瑚墙与沉船 → 晚上逛联合国遗产吉达 Al-Balad 千年木格窗老城。"
+        ],
+        tips: [
+          "拥有阿联酋 Emirates ID（剩余有效期超 3 个月）直接走 GCC 居民通道在线申 1 年多次电子签，基础费仅约 300 SAR（比普通游客 535 SAR 省近一半！）。",
+          "AlUla 旺季营地酒店偏贵，与同学拼车住镇上民宿可以大幅拉低总价。"
+        ]
+      },
+      {
+        id: "balkans", rank: 28, tier: "C", name: "巴尔干半岛免签大环线", en: "Albania · Bosnia · Serbia · Montenegro", country: "巴尔干四国",
+        coords: [43.3438, 17.8078], duration: "15-20天", budget: "¥11,000–16,000", budgetNum: 11000, flightHrs: 5.5,
+        bestTime: "5–6月、9–10月", seasons: ["Q2","Q4"], visa: "塞波阿免签+澳签蹭黑山",
+        awe: 4, ease: 4, tags: ["免签", "15天+"],
+        img: "https://images.unsplash.com/photo-1544329095-a7c19df83018?auto=format&fit=crop&w=1080&q=80",
+        summary: "欧洲山海颜值 + 东南亚物价！日均 ¥600 玩透波黑莫斯塔尔、黑山科托尔峡湾与阿尔巴尼亚果冻海。",
+        why: "免去繁琐申根签也能玩转顶级欧洲！尤其适合有两周空档且预算敏感时慢慢自驾/乘巴士环游，咖啡 ¥10、海景民宿 ¥200，性价比吊打西欧。",
+        itinerary: [
+          "<strong>Week 1（塞尔维亚 + 波黑）：</strong>DXB直飞贝尔格莱德 → 诺维萨德多瑙河与木头村 → 过境波黑萨拉热窝(一战导火索拉丁桥与奥斯曼老城) → 莫斯塔尔绝美碧水古桥与悬崖修道院。",
+          "<strong>Week 2（黑山 + 阿尔巴尼亚）：</strong>凭你手里有效的**澳大利亚多次签/申根签免签进黑山 30 天** → 爬科托尔峡湾古堡城墙与杜米托尔雪山黑湖 → 南下阿尔巴尼亚吉诺卡斯特石城与「穷人版希腊」Ksamil / Himarë 果冻蓝海岸发呆写论文！"
+        ],
+        tips: [
+          "重要最新政策：黑山于 2026年11月取消了中国护照无条件免签，但**持有有效澳大利亚、申根、美国或英国多次签证仍可免签入境 30 天**——你的澳洲多次签直接立大功！",
+          "塞尔维亚(30天)、波黑(90天)、阿尔巴尼亚(90天)均对华免签；跨国租车提前确认跨境绿卡费。"
+        ]
+      },
+      {
+        id: "southafrica", rank: 29, tier: "C", name: "南非 · 开普敦与花园大道", en: "Cape Town · Garden Route · Kruger", country: "南非",
+        coords: [-33.9249, 18.4241], duration: "15-20天", budget: "¥14,000–21,000", budgetNum: 14000, flightHrs: 9,
+        bestTime: "11–3月盛夏 / 克鲁格5–9月", seasons: ["Q1","Q4"], visa: "电子签 / ETA (~$23)",
+        awe: 5, ease: 3, tags: ["徒步", "15天+"],
+        img: "https://images.unsplash.com/photo-1673999298296-13ccd506f5d3?auto=format&fit=crop&w=1080&q=80",
+        summary: "景观密度地球第一档 + 极度友好汇率！桌山、好望角野生企鹅、花园大道自驾、半价红酒牛排与克鲁格！",
+        why: "从中国飞开普敦要折腾 18–22 小时；从阿联酋直飞 9 小时且**仅差 2 小时几乎零时差**！南非兰特汇率让开普敦吃顶级牛排喝红酒只需澳洲欧洲一半价！",
+        itinerary: [
+          "<strong>Day 1–5（开普敦巅峰）：</strong>直飞开普敦 → 徒步或坐旋转缆车登桌山(Table Mountain) + 狮子头峰看日落 → 自驾查普曼悬崖海景公路赴好望角 + 博尔德斯海滩看野生非洲企鹅 → 斯泰伦博斯(Stellenbosch)庄园品顶级红酒。",
+          "<strong>Day 6–11（花园大道自驾）：</strong>赫曼努斯岸边观鲸 → 莫塞尔湾 → 奈斯纳潟湖吃现开生蚝(¥10一只！) → 齐齐卡马国家公园吊桥与森林海岸徒步。",
+          "<strong>Day 12–16（克鲁格自驾Safari）：</strong>内陆飞约堡/内尔斯普雷特提车，自己开进克鲁格国家公园近距离追狮群、花豹与犀牛（全球最平价自驾 Safari！）。"
+        ],
+        tips: [
+          "安全黄金守则：开普敦住 Camps Bay / Sea Point / Waterfront 核心旅游区，天黑后不独自步行偏僻街道，出门全程用 Uber，白天自驾与花园大道非常安全舒适。",
+          "出发前提前核查南非在阿联酋最新电子签/ETA 通道（费用约 ZAR 425 / $23）。"
+        ]
+      },
+      {
+        id: "tunisia", rank: 30, tier: "C", name: "突尼斯 · 地中海与撒哈拉平替", en: "Sidi Bou Said · El Jem · Sahara", country: "突尼斯",
+        coords: [36.8698, 10.3414], duration: "15天", budget: "¥8,000–11,600", budgetNum: 8000, flightHrs: 7,
+        bestTime: "4–6月、9–10月", seasons: ["Q2","Q4"], visa: "90天免签",
+        awe: 4, ease: 3, tags: ["免签", "古文明", "15天+"],
+        img: "https://images.unsplash.com/photo-1607869861980-da5f9b8b4969?auto=format&fit=crop&w=1080&q=80",
+        summary: "“希腊 + 摩洛哥 + 古罗马”三合一超低物价平替之王！海景民宿 ¥200、海鲜大餐 ¥60 的北非慢度假。",
+        why: "从国内飞极度冷门绕路；从阿联酋飞 7 小时即达且 90 天免签！物价便宜到让人震惊，慢玩半个月甚至比在西欧玩 4 天还便宜。",
+        itinerary: [
+          "<strong>Day 1–5（北岸地中海）：</strong>突尼斯城麦地那老城 + 迦太基千年海边废墟 + 蓝白小镇西迪布赛义德(Sidi Bou Said，颜值直追圣托里尼！)喝松子薄荷茶看海。",
+          "<strong>Day 6–10（古罗马与中部）：</strong>打卡保存比罗马斗兽场更完整的世界第三大埃尔杰姆(El Jem)斗兽场 → 圣城凯鲁万大清真寺 → 苏斯/哈马马特地中海海滩写论文发呆。",
+          "<strong>Day 11–15（南端撒哈拉与星战）：</strong>南下托泽尔盐湖与绿洲瀑布 → 打卡《星球大战》沙漠片场与马特马他柏柏尔人地下洞穴屋 → 撒哈拉骑骆驼观星。"
+        ],
+        tips: [
+          "突尼斯第纳尔(TND)是管制货币，切忌离境前换太多，保留银行换汇水单方便机场换回外币。",
+          "租车自驾非常容易且路况平缓，油价极其便宜（每升仅 ¥5 左右！）。"
+        ]
+      },
+      {
+        id: "srilanka", rank: 31, tier: "C", name: "斯里兰卡 · 冲浪潜鲸与茶园写论文", en: "Ella Tea Train · Weligama Surf · Yala", country: "斯里兰卡",
+        coords: [6.8768, 81.0608], duration: "15-25天", budget: "¥6,500–9,500", budgetNum: 6500, flightHrs: 4.5,
+        bestTime: "12–4月西南岸 / 5–9月东岸", seasons: ["Q1","Q3","Q4"], visa: "免费30天ETA (2026新政)",
+        awe: 4, ease: 5, tags: ["免签", "潜水", "15天+"],
+        img: "https://upload.wikimedia.org/wikipedia/commons/1/1a/The_nine_arch.jpg",
+        summary: "博士生远程写论文+海边躺平天花板！¥60 学冲浪、高山茶园蓝火车、米瑞莎追蓝鲸与雅拉寻锡兰豹。",
+        why: "2026年5月25日起对中国公民实行**免费 30 天 ETA**！AUH 坐 Air Arabia 直飞科伦坡 4.5h 往返常仅 AED 600–900，住南部海边咖啡馆边写论文边冲浪，待三周比留在阿布扎比还省钱！",
+        itinerary: [
+          "<strong>Week 1（文化三角 + 高山茶园）：</strong>AUH直飞科伦坡 → 登天空之城狮子岩(Sigiriya)与康提佛牙寺 → 乘经典蓝皮高山茶园小火车穿越云雾抵达埃拉(Ella)，打卡九孔桥与小亚当峰。",
+          "<strong>Week 2（野生动物 + 印度洋冲浪躺平）：</strong>雅拉国家公园(Yala)追全球最高密度野生锡兰豹 → 搬到南部冲浪圣地 Weligama / Hiriketiya 住一周：早上 ¥60 租板学冲浪、白天吹海风喝 ¥5 金椰子写论文、去米瑞莎(Mirissa)出海追地球最大生物蓝鲸 → 逛加勒荷兰风情古堡日落！"
+        ],
+        tips: [
+          "斯里兰卡分东西两个季风区：12–4 月玩西南海岸(加勒/米瑞莎/Weligama)；如果你暑假 5–9 月去，完美切去东海岸的亭可马里(浮潜鸽子岛)和阿鲁加姆湾(世界级冲浪点)！",
+          "市区打车用 PickMe App 明码标价，防突突车乱开高价；带一根防晒泥冲浪用。"
+        ]
+      }
+    ];
+
+    // ================= STATE MANAGEMENT =================
+    let state = { visited: {}, notes: {} };
+    let filterState = { tier: "ALL", status: null, tag: null, season: null, search: "", sort: "rank" };
+    let rosterTab = "all";
+    let currentModalId = null;
+    let map, layerGroup;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.visited = parsed.visited || {};
+          state.notes = parsed.notes || {};
+          return;
+        }
+      } catch (e) {}
+      // Seed defaults
+      state.visited = {};
+      DEFAULT_VISITED.forEach(id => state.visited[id] = true);
+      state.notes = JSON.parse(JSON.stringify(DEFAULT_NOTES));
+      saveState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    // ================= GEO MATH & CURVED ARCS =================
+    function haversineKm(c1, c2) {
+      const R = 6371, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(c2[0] - c1[0]), dLon = toRad(c2[1] - c1[1]);
+      const a = Math.sin(dLat/2)**2 + Math.cos(toRad(c1[0])) * Math.cos(toRad(c2[0])) * Math.sin(dLon/2)**2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+    }
+
+    function buildCurvedArc(from, to, steps = 28) {
+      const pts = [];
+      const midLat = (from[0] + to[0]) / 2;
+      const midLng = (from[1] + to[1]) / 2;
+      const dx = to[1] - from[1], dy = to[0] - from[0];
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const lift = Math.min(dist * 0.16, 8);
+      const ctrlLat = midLat + lift;
+      const ctrlLng = midLng;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const lat = (1-t)*(1-t)*from[0] + 2*(1-t)*t*ctrlLat + t*t*to[0];
+        const lng = (1-t)*(1-t)*from[1] + 2*(1-t)*t*ctrlLng + t*t*to[1];
+        pts.push([lat, lng]);
+      }
+      return pts;
+    }
+
+    // ================= LEAFLET MAP =================
+    function initMap() {
+      map = L.map("world-map", {
+        center: [28, 34],
+        zoom: window.innerWidth < 720 ? 2 : 3,
+        minZoom: 2,
+        maxZoom: 11,
+        zoomControl: false,
+        worldCopyJump: true
+      });
+      L.control.zoom({ position: "bottomleft" }).addTo(map);
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+        attribution: "&copy; OpenStreetMap &copy; CARTO",
+        subdomains: "abcd",
+        maxZoom: 19
+      }).addTo(map);
+
+      layerGroup = L.layerGroup().addTo(map);
+    }
+
+    function renderMap(list) {
+      layerGroup.clearLayers();
+
+      // Home Base Marker (Abu Dhabi)
+      const homeIcon = L.divIcon({
+        className: "",
+        html: `<div class="home-marker" title="阿布扎比大本营 (KU)">✦</div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
+      });
+      L.marker(HOME_COORDS, { icon: homeIcon, zIndexOffset: 1000 })
+        .bindPopup(`<div class="popup-body"><div class="popup-title">🇦🇪 阿布扎比大本营</div><div class="popup-sub">Khalifa University · 欧亚非十字路口起点<br>已点亮 ${Object.values(state.visited).filter(Boolean).length} / ${DESTINATIONS.length} 条航迹</div></div>`)
+        .addTo(layerGroup);
+
+      list.forEach(d => {
+        const isVisited = !!state.visited[d.id];
+        const tierColors = { S: "#f59e0b", A: "#38bdf8", B: "#a78bfa", C: "#fb7185" };
+        const arcColor = isVisited ? "#10b981" : tierColors[d.tier];
+
+        // Curved flight path from Abu Dhabi
+        const arcPts = buildCurvedArc(HOME_COORDS, d.coords);
+        L.polyline(arcPts, {
+          color: arcColor,
+          weight: isVisited ? 2.4 : 1.1,
+          opacity: isVisited ? 0.85 : 0.22,
+          dashArray: isVisited ? null : "4 6",
+          interactive: false
+        }).addTo(layerGroup);
+
+        // Pin marker
+        const label = isVisited ? "✓" : (d.rank === 0 ? "★" : String(d.rank));
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="pin-marker ${isVisited ? "visited" : "tier-" + d.tier}">${label}</div>`,
+          iconSize: isVisited ? [25, 25] : [22, 22],
+          iconAnchor: isVisited ? [12, 12] : [11, 11]
+        });
+
+        const popupHtml = `
+          <img class="popup-img" src="${d.img}" alt="${d.name}" onerror="this.style.display='none'" />
+          <div class="popup-body">
+            <div class="popup-title">${d.name}</div>
+            <div class="popup-sub">${d.tier}级 · ${d.duration} · ${d.budget} · ${d.bestTime}</div>
+            <div class="popup-actions">
+              <button class="popup-btn toggle ${isVisited ? "is-done" : ""}" onclick="toggleVisited('${d.id}')">
+                ${isVisited ? "✓ 已去过" : "☐ 标记去过"}
+              </button>
+              <button class="popup-btn guide" onclick="openGuideModal('${d.id}')">深度攻略 →</button>
+            </div>
+          </div>
+        `;
+
+        const m = L.marker(d.coords, { icon, zIndexOffset: isVisited ? 600 : (d.tier === "S" ? 400 : 200) })
+          .bindPopup(popupHtml, { maxWidth: 260 })
+          .addTo(layerGroup);
+        d._marker = m;
+      });
+    }
+
+    function focusOnMap(id) {
+      const d = DESTINATIONS.find(x => x.id === id);
+      if (!d) return;
+      document.getElementById("top").scrollIntoView({ behavior: "smooth" });
+      setTimeout(() => {
+        map.flyTo(d.coords, 6, { duration: 1.1 });
+        if (d._marker) setTimeout(() => d._marker.openPopup(), 700);
+      }, 250);
+    }
+
+    // ================= RENDER ROSTER & STATS =================
+    function updateStats() {
+      const total = DESTINATIONS.length;
+      const visitedCount = DESTINATIONS.filter(d => state.visited[d.id]).length;
+      const sList = DESTINATIONS.filter(d => d.tier === "S");
+      const sVisited = sList.filter(d => state.visited[d.id]).length;
+      const pct = Math.round((visitedCount / total) * 100);
+
+      document.getElementById("stat-visited").textContent = `${visitedCount} / ${total}`;
+      document.getElementById("stat-s").textContent = `${sVisited} / ${sList.length}`;
+      document.getElementById("stat-pct").textContent = `${pct}%`;
+      document.getElementById("stat-bar").style.width = `${pct}%`;
+    }
+
+    function renderRoster() {
+      const box = document.getElementById("roster-list");
+      const tierColors = { S: "#f59e0b", A: "#38bdf8", B: "#a78bfa", C: "#fb7185" };
+      let items = DESTINATIONS.slice();
+      if (rosterTab === "visited") items = items.filter(d => state.visited[d.id]);
+      if (rosterTab === "todo") items = items.filter(d => !state.visited[d.id]);
+      if (rosterTab === "S") items = items.filter(d => d.tier === "S");
+
+      if (!items.length) {
+        box.innerHTML = `<div style="padding:24px 12px;text-align:center;color:#64748b;font-size:12px;">当前分类暂无地点</div>`;
+        return;
+      }
+
+      box.innerHTML = items.map(d => {
+        const done = !!state.visited[d.id];
+        return `
+          <div class="roster-row ${done ? "is-visited" : ""}" onclick="flyToFromRoster('${d.id}')">
+            <div class="mini-check ${done ? "checked" : ""}" onclick="event.stopPropagation(); toggleVisited('${d.id}')" title="切换是否去过">${done ? "✓" : ""}</div>
+            <div class="roster-info">
+              <div class="roster-name">${d.rank === 0 ? "★" : String(d.rank).padStart(2,"0")}. ${d.name}</div>
+              <div class="roster-meta">
+                <span>${d.duration}</span>
+                <span>·</span>
+                <span>${d.budget.split("–")[0]}起</span>
+              </div>
+            </div>
+            <span class="tier-dot" style="background:${done ? "#10b981" : tierColors[d.tier]}" title="${d.tier}级"></span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function flyToFromRoster(id) {
+      const d = DESTINATIONS.find(x => x.id === id);
+      if (!d) return;
+      map.flyTo(d.coords, 6, { duration: 1.0 });
+      if (d._marker) setTimeout(() => d._marker.openPopup(), 650);
+    }
+
+    function setRosterTab(tab) {
+      rosterTab = tab;
+      document.querySelectorAll(".roster-tab").forEach(el => el.classList.toggle("active", el.dataset.rtab === tab));
+      renderRoster();
+    }
+
+    function toggleRoster() {
+      document.getElementById("panorama-roster").classList.toggle("collapsed");
+    }
+
+    // ================= FILTER & CARDS RENDER =================
+    function getFilteredList() {
+      const q = filterState.search.trim().toLowerCase();
+      let list = DESTINATIONS.filter(d => {
+        if (filterState.tier !== "ALL" && d.tier !== filterState.tier) return false;
+        if (filterState.status === "visited" && !state.visited[d.id]) return false;
+        if (filterState.status === "todo" && state.visited[d.id]) return false;
+        if (filterState.tag && !d.tags.includes(filterState.tag)) return false;
+        if (filterState.season && !d.seasons.includes(filterState.season)) return false;
+        if (q) {
+          const hay = (d.name + d.en + d.country + d.summary + d.visa + d.bestTime + d.tags.join(" ") + d.why).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filterState.sort === "budget-asc") list.sort((a,b) => a.budgetNum - b.budgetNum);
+      else if (filterState.sort === "flight-asc") list.sort((a,b) => a.flightHrs - b.flightHrs);
+      else if (filterState.sort === "visited-first") list.sort((a,b) => (state.visited[b.id]?1:0) - (state.visited[a.id]?1:0) || a.rank - b.rank);
+      else list.sort((a,b) => a.rank - b.rank);
+
+      return list;
+    }
+
+    function starsStr(n) { return "★".repeat(n) + "☆".repeat(5 - n); }
+
+    function renderCards(list) {
+      const grid = document.getElementById("cards-grid");
+      document.getElementById("result-count").textContent =
+        `显示 ${list.length} / ${DESTINATIONS.length} 个切片` + (filterState.season ? ` · 季节筛选已开启` : "");
+
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:56px 20px;color:#64748b;">没有符合当前筛选条件的目的地，试试点“全部等级”清空筛选吧！</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(d => {
+        const done = !!state.visited[d.id];
+        const note = state.notes[d.id];
+        const stampText = note && (note.cost || note.date || note.memo)
+          ? `🏷️ ${[note.date, note.cost, note.memo].filter(Boolean).join(" · ")}`
+          : "";
+        return `
+          <article class="dest-card ${done ? "visited-card" : ""}" id="card-${d.id}">
+            <div class="card-media" onclick="openGuideModal('${d.id}')">
+              <img src="${d.img}" alt="${d.name}" loading="lazy"
+                   onerror="this.style.opacity='0';this.parentElement.style.background='linear-gradient(135deg,#0f4c5c,#1e293b)'" />
+              <div class="card-top-badges">
+                <span class="tier-badge ${d.tier}">${d.tier}级 · ${d.rank === 0 ? "起点" : "#" + String(d.rank).padStart(2,"0")}</span>
+                <span class="dur-badge">${d.duration}</span>
+              </div>
+              <button class="visit-toggle ${done ? "checked" : ""}" onclick="event.stopPropagation(); toggleVisited('${d.id}')">
+                ${done ? "✓ 已去过" : "☐ 标记去过"}
+              </button>
+              <div class="card-title-overlay">
+                <h3>${d.name}</h3>
+                <div class="en-sub">
+                  <span>${d.en}</span>
+                  <span>✈ 约 ${d.flightHrs}h</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="meta-grid">
+                <div class="meta-pill budget"><span>单人全包预算</span><strong>${d.budget}</strong></div>
+                <div class="meta-pill"><span>最佳出行时间</span><strong>${d.bestTime}</strong></div>
+                <div class="meta-pill visa" style="grid-column:1/-1;"><span>2026最新签证 / 直飞提示</span><strong>${d.visa}</strong></div>
+              </div>
+              <div class="score-line">
+                <span>震撼 <span class="stars">${starsStr(d.awe)}</span></span>
+                <span>中东便利 <span class="stars">${starsStr(d.ease)}</span></span>
+              </div>
+              <p class="card-desc">${d.summary}</p>
+              ${stampText ? `<div class="user-stamp">${escapeHtml(stampText)}</div>` : ""}
+              <div class="card-footer">
+                <button class="btn-card" onclick="focusOnMap('${d.id}')">📍 地图定位</button>
+                <button class="btn-card primary" onclick="openGuideModal('${d.id}')">📖 深度攻略 & 打卡</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function applyFilters() {
+      filterState.search = document.getElementById("search-input").value;
+      filterState.sort = document.getElementById("sort-select").value;
+      const filtered = getFilteredList();
+      renderCards(filtered);
+      renderMap(filtered);
+    }
+
+    function refreshAll() {
+      updateStats();
+      renderRoster();
+      applyFilters();
+    }
+
+    function setTier(t) {
+      filterState.tier = t;
+      filterState.season = null;
+      document.querySelectorAll("[data-tier]").forEach(b => {
+        b.className = "chip";
+        if (b.dataset.tier === t) {
+          b.classList.add(t === "ALL" ? "active" : "active-" + t.toLowerCase());
+        }
+      });
+      applyFilters();
+    }
+
+    function toggleStatusFilter(st) {
+      filterState.status = filterState.status === st ? null : st;
+      document.querySelectorAll("[data-status]").forEach(b => {
+        b.classList.remove("active-v", "active");
+        if (b.dataset.status === filterState.status) {
+          b.classList.add(st === "visited" ? "active-v" : "active");
+        }
+      });
+      applyFilters();
+    }
+
+    function toggleTagFilter(tag) {
+      filterState.tag = filterState.tag === tag ? null : tag;
+      document.querySelectorAll("[data-tag]").forEach(b => {
+        b.classList.toggle("active", b.dataset.tag === filterState.tag);
+      });
+      applyFilters();
+    }
+
+    function filterBySeason(q) {
+      filterState.season = q;
+      closeSeasonModal();
+      applyFilters();
+      document.getElementById("atlas-cards").scrollIntoView({ behavior: "smooth" });
+      showToast(`已筛选 ${q === "Q1" ? "1–3月" : q === "Q2" ? "4–5月" : q === "Q3" ? "6–9月避暑" : "10–12月"} 最佳切片（点“全部等级”可重置）`);
+    }
+
+    // ================= TOGGLE VISITED =================
+    function toggleVisited(id) {
+      const d = DESTINATIONS.find(x => x.id === id);
+      if (!d) return;
+      state.visited[id] = !state.visited[id];
+      if (!state.visited[id]) delete state.visited[id];
+      saveState();
+      refreshAll();
+      if (currentModalId === id) updateModalVisitBtn();
+      showToast(state.visited[id] ? `🎉 恭喜解锁「${d.name}」！首屏航迹已点亮` : `已取消「${d.name}」的已去过标记`);
+    }
+
+    // ================= GUIDE MODAL =================
+    function openGuideModal(id) {
+      const d = DESTINATIONS.find(x => x.id === id);
+      if (!d) return;
+      currentModalId = id;
+      const km = haversineKm(HOME_COORDS, d.coords);
+
+      document.getElementById("m-img").src = d.img;
+      document.getElementById("m-title").textContent = d.name;
+      document.getElementById("m-sub").textContent = `${d.en} · 距阿布扎比直线约 ${km.toLocaleString()} km · 飞行约 ${d.flightHrs}h`;
+      document.getElementById("m-badges").innerHTML = `
+        <span class="tier-badge ${d.tier}">${d.tier}级 · ${d.rank === 0 ? "起点" : "#" + String(d.rank).padStart(2,"0")}</span>
+        <span class="dur-badge">${d.duration}</span>
+        ${d.tags.map(t => `<span class="dur-badge">#${t}</span>`).join("")}
+      `;
+      document.getElementById("m-specs").innerHTML = `
+        <div class="spec-card"><div class="k">单人全包预算</div><div class="v" style="color:#fbbf24">${d.budget}</div></div>
+        <div class="spec-card"><div class="k">最佳出行月份</div><div class="v">${d.bestTime}</div></div>
+        <div class="spec-card"><div class="k">2026最新签证</div><div class="v" style="color:#34d399">${d.visa}</div></div>
+        <div class="spec-card"><div class="k">震撼 / 便利</div><div class="v" style="color:#f59e0b">${starsStr(d.awe)} / ${d.ease}星</div></div>
+      `;
+      document.getElementById("m-why").textContent = d.why;
+      document.getElementById("m-itinerary").innerHTML = d.itinerary.map(s => `<li>${s}</li>`).join("");
+      document.getElementById("m-tips").innerHTML = d.tips.map(s => `<li>${s}</li>`).join("");
+
+      const n = state.notes[id] || {};
+      document.getElementById("n-date").value = n.date || "";
+      document.getElementById("n-cost").value = n.cost || "";
+      document.getElementById("n-memo").value = n.memo || "";
+
+      updateModalVisitBtn();
+      document.getElementById("guide-modal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function updateModalVisitBtn() {
+      const btn = document.getElementById("m-visit-btn");
+      const done = !!state.visited[currentModalId];
+      btn.className = "hud-btn" + (done ? " accent" : "");
+      btn.textContent = done ? "✓ 已去过（点击取消）" : "☐ 标记为我去过了！";
+    }
+
+    function toggleCurrentModalVisited() {
+      if (currentModalId) toggleVisited(currentModalId);
+    }
+
+    function saveCurrentNote() {
+      if (!currentModalId) return;
+      const date = document.getElementById("n-date").value.trim();
+      const cost = document.getElementById("n-cost").value.trim();
+      const memo = document.getElementById("n-memo").value.trim();
+      if (date || cost || memo) {
+        state.notes[currentModalId] = { date, cost, memo };
+      } else {
+        delete state.notes[currentModalId];
+      }
+      saveState();
+      refreshAll();
+      showToast("💾 打卡笔记已保存到本地！");
+    }
+
+    function closeGuideModal() {
+      document.getElementById("guide-modal").classList.remove("open");
+      document.body.style.overflow = "";
+      currentModalId = null;
+    }
+
+    // ================= SEASON & SYNC MODALS =================
+    function openSeasonModal() { document.getElementById("season-modal").classList.add("open"); }
+    function closeSeasonModal() { document.getElementById("season-modal").classList.remove("open"); }
+
+    function openSyncModal() {
+      const visitedIds = Object.keys(state.visited).filter(k => state.visited[k]);
+      document.getElementById("sync-github-code").value =
+        `const DEFAULT_VISITED = ${JSON.stringify(visitedIds)};\nconst DEFAULT_NOTES = ${JSON.stringify(state.notes)};`;
+      document.getElementById("sync-json-box").value = JSON.stringify(state, null, 2);
+      document.getElementById("sync-modal").classList.add("open");
+    }
+    function closeSyncModal() { document.getElementById("sync-modal").classList.remove("open"); }
+
+    function copyText(elId) {
+      const el = document.getElementById(elId);
+      el.select();
+      navigator.clipboard?.writeText(el.value).catch(() => document.execCommand("copy"));
+      showToast("📋 已复制到剪贴板！");
+    }
+
+    function importJsonState() {
+      try {
+        const parsed = JSON.parse(document.getElementById("sync-json-box").value);
+        if (!parsed || typeof parsed !== "object") throw new Error();
+        state.visited = parsed.visited || {};
+        state.notes = parsed.notes || {};
+        saveState();
+        refreshAll();
+        closeSyncModal();
+        showToast("✅ 进度与笔记导入成功！");
+      } catch (e) {
+        showToast("❌ JSON 格式有误，请检查后再导入");
+      }
+    }
+
+    function resetAllState() {
+      if (!confirm("确定重置为默认初始状态（仅保留开罗打卡）？")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      loadState();
+      refreshAll();
+      closeSyncModal();
+      showToast("↺ 已重置为初始状态");
+    }
+
+    // ================= HELPERS =================
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") { closeGuideModal(); closeSeasonModal(); closeSyncModal(); }
+    });
+
+    // ================= BOOT =================
+    loadState();
+    initMap();
+    refreshAll();
+  </script>
+</body>
+</html>
+```
+
+### 💡 发布后的小技巧
+* **手机/电脑跨设备同步**：平时在浏览器里随手点勾选都会自动保存；每当你真走完一个新目的地，点右上角 **「💾 同步进度」** → 复制第 1 块 `DEFAULT_VISITED` 代码，直接去 GitHub 网页端点编辑 `index.html` 粘贴提交（不用开电脑终端），你的线上 GitHub Pages 主页就会永久点亮那条翡翠绿航线！
+* **自定义替换照片**：每个目的地在 `DESTINATIONS` 数组里都留了 `img` 字段，以后你亲手拍了更绝的实拍图，把图片扔进仓库的 `images/` 文件夹并把 `img` 改成 `"./images/dolomites.jpg"`，就变成完全属于你自己的读博旅行摄影站了！
