@@ -124,15 +124,14 @@
     .maplibregl-map { font-family: var(--font-sans) !important; background: transparent !important; }
     .maplibregl-canvas { outline: none; }
 
-    /* Atmospheric subtle edge vignette so floating HUD stays crisp without dimming the cosmos */
+    /* Subtle top/bottom HUD legibility gradient while keeping deep-space stars razor crisp */
     .hero-vignette {
       position: absolute;
       inset: 0;
       z-index: 390;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 88% 86% at 44% 50%, transparent 62%, rgba(2, 5, 14, 0.22) 86%, rgba(2, 5, 14, 0.46) 100%),
-        linear-gradient(180deg, rgba(2, 5, 14, 0.34) 0%, transparent 13%, transparent 86%, rgba(2, 5, 14, 0.44) 100%);
+        linear-gradient(180deg, rgba(1, 3, 8, 0.42) 0%, transparent 14%, transparent 86%, rgba(1, 3, 8, 0.50) 100%);
       transition: opacity 0.35s var(--ease);
     }
     .hero-panorama[data-basemap="natgeo"] .hero-vignette {
@@ -4604,12 +4603,12 @@
         projection: { type: projectionMode },
         sky: {
           "sky-color": "rgba(0, 0, 0, 0)",
-          "sky-horizon-blend": 0.56,
-          "horizon-color": "rgba(56, 189, 248, 0.56)",
-          "horizon-fog-blend": 0.65,
-          "fog-color": "rgba(22, 86, 172, 0.36)",
-          "fog-ground-blend": 0.14,
-          "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.96, 4.5, 0.48, 6.5, 0]
+          "sky-horizon-blend": 0.46,
+          "horizon-color": "rgba(96, 186, 255, 0.54)",
+          "horizon-fog-blend": 0.58,
+          "fog-color": "rgba(18, 72, 148, 0.32)",
+          "fog-ground-blend": 0.12,
+          "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.92, 4.5, 0.45, 6.5, 0]
         },
         sources: {
           "offline-graticule": { type: "geojson", data: offline.graticule },
@@ -4921,7 +4920,7 @@
       });
     }
 
-    // ================= DEEP-SPACE COSMIC STARFIELD ENGINE =================
+    // ================= DEEP-SPACE ASTROPHOTOGRAPHY STARFIELD ENGINE =================
     const cosmicParallax = { targetX: 36, targetY: 23, x: 36, y: 23 };
 
     function initCosmicStarfield() {
@@ -4935,14 +4934,11 @@
       let width = 0;
       let height = 0;
       let dpr = 1;
-      let nebulaCanvas = null;
+      let milkyWayCanvas = null;
       let stars = [];
-      let meteors = [];
       let heroVisible = true;
       let rafId = null;
-      let lastMeteorAt = performance.now() - 1800;
 
-      // Deterministic PRNG for consistent balanced star composition
       function mulberry32(seed) {
         let a = seed >>> 0;
         return () => {
@@ -4953,261 +4949,182 @@
         };
       }
 
-      const STAR_PALETTE = [
-        { rgb: "186,230,253", weight: 0.24 }, // O/B icy blue-white
-        { rgb: "224,242,254", weight: 0.26 }, // A cool white
-        { rgb: "248,250,252", weight: 0.24 }, // F pure white
-        { rgb: "254,243,199", weight: 0.14 }, // G/K warm champagne
-        { rgb: "221,214,254", weight: 0.08 }, // subtle lavender
-        { rgb: "254,205,211", weight: 0.04 }  // M-type warm rose
-      ];
-
-      function pickColor(rand) {
-        let r = rand();
-        for (const c of STAR_PALETTE) {
-          r -= c.weight;
-          if (r <= 0) return c.rgb;
-        }
-        return "248,250,252";
+      // Fast 2D smooth value noise + 4-octave fBm for realistic photographic Milky Way dust
+      function hash2(ix, iy) {
+        let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
+        n = (n ^ (n >>> 13)) >>> 0;
+        n = Math.imul(n, 1274126177) >>> 0;
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
       }
 
-      function buildNebulaBackdrop() {
+      function noise2(x, y) {
+        const ix = Math.floor(x);
+        const iy = Math.floor(y);
+        const fx = x - ix;
+        const fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx);
+        const uy = fy * fy * (3 - 2 * fy);
+        const a = hash2(ix, iy);
+        const b = hash2(ix + 1, iy);
+        const c = hash2(ix, iy + 1);
+        const d = hash2(ix + 1, iy + 1);
+        return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+      }
+
+      function fbm(x, y) {
+        let val = 0;
+        let amp = 0.52;
+        let freq = 1;
+        for (let i = 0; i < 4; i++) {
+          val += amp * noise2(x * freq, y * freq);
+          freq *= 2.08;
+          amp *= 0.48;
+        }
+        return val;
+      }
+
+      // Evaluate realistic galactic plane density at normalized screen coords (nx, ny)
+      const GAL_ANGLE = -0.58;
+      const COS_G = Math.cos(GAL_ANGLE);
+      const SIN_G = Math.sin(GAL_ANGLE);
+
+      function galacticField(nx, ny) {
+        const dx = nx - 0.42;
+        const dy = ny - 0.50;
+        // Rotate into galactic coordinates (u = along band, v = perpendicular to band)
+        const u = dx * COS_G - dy * SIN_G;
+        const v = dx * SIN_G + dy * COS_G;
+
+        // Subtle organic warp along galactic arm
+        const warp = (fbm(u * 3.1 + 7.2, v * 3.1 + 2.4) - 0.5) * 0.14;
+        const vAdj = v + warp;
+
+        // Broad band envelope
+        const band = Math.exp(-(vAdj * vAdj) / (2 * 0.125 * 0.125));
+        const core = Math.exp(-(vAdj * vAdj) / (2 * 0.052 * 0.052)) * Math.exp(-((u + 0.06) * (u + 0.06)) / (2 * 0.38 * 0.38));
+
+        // Cloud structure & interstellar dark dust rift (Great Rift)
+        const cloud = fbm(u * 5.2 + 12.1, vAdj * 9.5 + 4.3);
+        const fine = fbm(u * 13.0 + 31.7, vAdj * 18.0 + 19.2);
+        const riftNoise = fbm(u * 6.8 + 44.0, vAdj * 14.0 + 8.8);
+        const riftMask = Math.exp(-((vAdj - 0.008) * (vAdj - 0.008)) / (2 * 0.024 * 0.024));
+        const darkRift = Math.max(0, (riftNoise - 0.34) * 1.65) * riftMask;
+
+        const lum = Math.max(0, (band * (0.35 + cloud * 0.95) * (0.62 + fine * 0.58) + core * 0.55) * (1 - Math.min(0.82, darkRift)));
+        return { lum, core: core * (1 - Math.min(0.75, darkRift)), darkRift, cloud };
+      }
+
+      // Realistic blackbody astronomical star colors (no saturated neon)
+      function pickStarRGB(rand) {
+        const r = rand();
+        if (r < 0.22) return "185,216,255"; // B/A crisp ice-blue
+        if (r < 0.62) return "240,245,252"; // F pure starlight white
+        if (r < 0.84) return "255,246,229"; // G solar warm white
+        if (r < 0.96) return "255,228,188"; // K soft champagne gold
+        return "255,204,176";               // M subtle warm amber
+      }
+
+      function buildMilkyWayTexture() {
+        // Compute crisp noise field at 360x216 (~77k px, renders in ~10ms), then upscale smoothly
+        const tw = 360;
+        const th = Math.max(180, Math.round((tw * height) / Math.max(1, width)));
         const off = document.createElement("canvas");
-        off.width = Math.max(1, Math.round(width * dpr));
-        off.height = Math.max(1, Math.round(height * dpr));
+        off.width = tw;
+        off.height = th;
         const g = off.getContext("2d");
-        g.scale(dpr, dpr);
+        const img = g.createImageData(tw, th);
+        const data = img.data;
 
-        // Deep obsidian-sapphire cosmic void
-        const bg = g.createRadialGradient(width * 0.42, height * 0.50, width * 0.04, width * 0.48, height * 0.50, Math.max(width, height) * 0.86);
-        bg.addColorStop(0, "#0a1938");
-        bg.addColorStop(0.42, "#040a1a");
-        bg.addColorStop(0.78, "#020510");
-        bg.addColorStop(1, "#010207");
-        g.fillStyle = bg;
-        g.fillRect(0, 0, width, height);
+        for (let y = 0; y < th; y++) {
+          const ny = y / th;
+          for (let x = 0; x < tw; x++) {
+            const nx = x / tw;
+            const { lum, core, cloud } = galacticField(nx, ny);
 
-        // Sweeping diagonal Milky Way galactic arm (bottom-left -> top-right)
-        g.save();
-        g.translate(width * 0.44, height * 0.48);
-        g.rotate(-0.54);
+            // Pitch-black astronomical void base (#02040a) + realistic photographic Milky Way tones
+            const l = Math.min(1, lum);
+            const c = Math.min(1, core);
 
-        const bandW = Math.hypot(width, height) * 1.25;
-        const bandH = Math.max(260, height * 0.52);
+            // Cool steel-sapphire outer dust + whisper of pale silver-gold galactic core
+            const r = Math.min(255, Math.round(2  + l * 28 + c * 38 + l * cloud * 12));
+            const gr = Math.min(255, Math.round(4  + l * 42 + c * 36 + l * cloud * 14));
+            const b = Math.min(255, Math.round(10 + l * 68 + c * 34 + l * cloud * 18));
 
-        // Broad luminous galactic disk glow
-        const mwOuter = g.createRadialGradient(0, 0, bandH * 0.04, 0, 0, bandW * 0.54);
-        mwOuter.addColorStop(0, "rgba(56, 189, 248, 0.24)");
-        mwOuter.addColorStop(0.28, "rgba(99, 102, 241, 0.20)");
-        mwOuter.addColorStop(0.58, "rgba(30, 58, 138, 0.11)");
-        mwOuter.addColorStop(1, "rgba(0, 0, 0, 0)");
-        g.save();
-        g.scale(1, 0.34);
-        g.fillStyle = mwOuter;
-        g.beginPath();
-        g.arc(0, 0, bandW * 0.54, 0, Math.PI * 2);
-        g.fill();
-        g.restore();
-
-        // Rich multi-spectral emission & reflection nebula clouds along the galactic spine
-        const clouds = [
-          { x: -bandW * 0.33, y:  14, rx: bandW * 0.22, ry: bandH * 0.28, col: "rgba(56, 189, 248, 0.26)" },
-          { x: -bandW * 0.20, y: -18, rx: bandW * 0.20, ry: bandH * 0.26, col: "rgba(139, 92, 246, 0.26)" },
-          { x: -bandW * 0.08, y:  22, rx: bandW * 0.19, ry: bandH * 0.25, col: "rgba(37, 99, 235, 0.24)" },
-          { x:  bandW * 0.06, y: -14, rx: bandW * 0.18, ry: bandH * 0.24, col: "rgba(192, 132, 252, 0.20)" },
-          { x:  bandW * 0.19, y:  12, rx: bandW * 0.18, ry: bandH * 0.22, col: "rgba(251, 191, 36, 0.15)" },
-          { x:  bandW * 0.31, y: -20, rx: bandW * 0.20, ry: bandH * 0.24, col: "rgba(14, 165, 233, 0.22)" },
-          { x: -bandW * 0.27, y: -26, rx: bandW * 0.14, ry: bandH * 0.16, col: "rgba(236, 72, 153, 0.14)" },
-          { x:  bandW * 0.14, y:  28, rx: bandW * 0.15, ry: bandH * 0.16, col: "rgba(244, 114, 182, 0.12)" }
-        ];
-        g.globalCompositeOperation = "screen";
-        for (const c of clouds) {
-          const maxR = Math.max(c.rx, c.ry);
-          const grad = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, maxR);
-          grad.addColorStop(0, c.col);
-          grad.addColorStop(0.5, c.col.replace(/[\d.]+\)$/, "0.06)"));
-          grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-          g.save();
-          g.translate(c.x, c.y);
-          g.scale(c.rx / maxR, c.ry / maxR);
-          g.fillStyle = grad;
-          g.beginPath();
-          g.arc(0, 0, maxR, 0, Math.PI * 2);
-          g.fill();
-          g.restore();
+            const idx = (y * tw + x) * 4;
+            data[idx] = r;
+            data[idx + 1] = gr;
+            data[idx + 2] = b;
+            data[idx + 3] = 255;
+          }
         }
-
-        // Fine procedural nebula filaments for astrophotography cloud texture
-        const fRand = mulberry32(99173);
-        for (let i = 0; i < 22; i++) {
-          const fx = (fRand() - 0.5) * bandW * 0.82;
-          const fy = (fRand() - 0.5) * bandH * 0.42;
-          const frx = 55 + fRand() * 145;
-          const fry = 10 + fRand() * 26;
-          const rot = (fRand() - 0.5) * 0.45;
-          const palette = [
-            "rgba(125, 211, 252, 0.11)",
-            "rgba(167, 139, 250, 0.11)",
-            "rgba(251, 191, 36, 0.08)",
-            "rgba(244, 114, 182, 0.08)"
-          ];
-          const col = palette[i % palette.length];
-          g.save();
-          g.translate(fx, fy);
-          g.rotate(rot);
-          const fg = g.createRadialGradient(0, 0, 0, 0, 0, frx);
-          fg.addColorStop(0, col);
-          fg.addColorStop(1, "rgba(0, 0, 0, 0)");
-          g.scale(1, fry / frx);
-          g.fillStyle = fg;
-          g.beginPath();
-          g.arc(0, 0, frx, 0, Math.PI * 2);
-          g.fill();
-          g.restore();
-        }
-
-        // Dramatic dark interstellar Great Rift slicing along the Milky Way core
-        g.globalCompositeOperation = "source-over";
-        const rift = g.createLinearGradient(0, -bandH * 0.11, 0, bandH * 0.11);
-        rift.addColorStop(0, "rgba(2, 5, 14, 0)");
-        rift.addColorStop(0.5, "rgba(2, 5, 14, 0.48)");
-        rift.addColorStop(1, "rgba(2, 5, 14, 0)");
-        g.fillStyle = rift;
-        g.fillRect(-bandW * 0.5, -bandH * 0.11, bandW, bandH * 0.22);
-        g.restore();
-
-        // Deep-field nebula accents in open space corners (Pleiades blue & Orion magenta-indigo)
-        g.save();
-        g.globalCompositeOperation = "screen";
-        const cornerNebulae = [
-          { x: width * 0.11, y: height * 0.24, r: width * 0.24, c0: "rgba(56, 189, 248, 0.20)", c1: "rgba(37, 99, 235, 0.06)" },
-          { x: width * 0.16, y: height * 0.72, r: width * 0.22, c0: "rgba(139, 92, 246, 0.18)", c1: "rgba(59, 130, 246, 0.05)" },
-          { x: width * 0.72, y: height * 0.18, r: width * 0.22, c0: "rgba(168, 85, 247, 0.16)", c1: "rgba(14, 165, 233, 0.05)" },
-          { x: width * 0.68, y: height * 0.80, r: width * 0.20, c0: "rgba(245, 158, 11, 0.11)", c1: "rgba(236, 72, 153, 0.04)" }
-        ];
-        for (const n of cornerNebulae) {
-          const ng = g.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
-          ng.addColorStop(0, n.c0);
-          ng.addColorStop(0.55, n.c1);
-          ng.addColorStop(1, "rgba(0, 0, 0, 0)");
-          g.fillStyle = ng;
-          g.fillRect(0, 0, width, height);
-        }
-        g.restore();
-
-        nebulaCanvas = off;
+        g.putImageData(img, 0, 0);
+        milkyWayCanvas = off;
       }
 
       function generateStars() {
-        const rand = mulberry32(20260824);
+        const rand = mulberry32(20260918);
         stars = [];
 
-        // 1. Dense Milky Way stardust river (560 pinpoint stars along the -31 deg galactic band)
-        const cosA = Math.cos(-0.54);
-        const sinA = Math.sin(-0.54);
-        for (let i = 0; i < 560; i++) {
-          const u = (rand() - 0.5) * 1.45;
-          const v = ((rand() + rand() + rand()) / 3 - 0.5) * 0.36;
-          const nx = 0.44 + u * cosA - v * sinA;
-          const ny = 0.48 + u * sinA + v * cosA;
+        // 1. 1,150 ultra-fine Milky Way pinpoint stars modulated by galactic dust & Great Rift
+        let added = 0;
+        let guard = 0;
+        while (added < 1150 && guard < 9000) {
+          guard++;
+          const nx = rand();
+          const ny = rand();
+          const { lum } = galacticField(nx, ny);
+          if (rand() > Math.min(0.95, lum * 1.15)) continue;
+
+          // Power-law magnitude distribution: mostly razor-fine 0.35-0.75px pinpricks
+          const mag = Math.pow(rand(), 3.2);
           stars.push({
-            nx: ((nx % 1) + 1) % 1,
-            ny: ((ny % 1) + 1) % 1,
-            r: 0.38 + rand() * 0.72,
-            baseAlpha: 0.28 + rand() * 0.62,
-            twinkleAmp: 0.14 + rand() * 0.24,
-            twinkleSpeed: 0.7 + rand() * 2.0,
+            nx,
+            ny,
+            r: 0.32 + mag * 0.85,
+            baseAlpha: 0.16 + Math.pow(rand(), 1.6) * 0.72,
+            twinkleAmp: mag > 0.45 ? (0.08 + rand() * 0.14) : 0,
+            twinkleSpeed: 0.5 + rand() * 1.2,
             phase: rand() * Math.PI * 2,
-            depth: 0.16 + rand() * 0.20,
-            rgb: pickColor(rand),
-            hero: false,
-            spikes: false,
-            eightPoint: false
+            depth: 0.14 + rand() * 0.18,
+            rgb: pickStarRGB(rand),
+            bright: mag > 0.82
           });
+          added++;
         }
 
-        // 2. Two Pleiades-style open star clusters in left & upper-right deep space
-        const clusters = [
-          { cx: 0.115, cy: 0.25, spread: 0.045, count: 14, rgb: "186,230,253" },
-          { cx: 0.675, cy: 0.20, spread: 0.042, count: 12, rgb: "221,214,254" }
-        ];
-        for (const cl of clusters) {
-          for (let i = 0; i < cl.count; i++) {
-            const ang = rand() * Math.PI * 2;
-            const dist = Math.pow(rand(), 0.75) * cl.spread;
-            const isCore = i < 3;
-            stars.push({
-              nx: ((cl.cx + Math.cos(ang) * dist) % 1 + 1) % 1,
-              ny: ((cl.cy + Math.sin(ang) * dist * 1.35) % 1 + 1) % 1,
-              r: isCore ? (1.35 + rand() * 0.55) : (0.65 + rand() * 0.55),
-              baseAlpha: isCore ? 0.92 : (0.48 + rand() * 0.40),
-              twinkleAmp: 0.16 + rand() * 0.20,
-              twinkleSpeed: 1.1 + rand() * 1.8,
-              phase: rand() * Math.PI * 2,
-              depth: 0.45 + rand() * 0.22,
-              rgb: i % 3 === 0 ? "248,250,252" : cl.rgb,
-              hero: isCore,
-              spikes: i === 0,
-              eightPoint: false
-            });
-          }
-        }
-
-        // 3. Deep-field uniform stars across 3 parallax layers (260 stars)
-        for (let i = 0; i < 260; i++) {
-          const depth = 0.2 + rand() * 0.78;
+        // 2. 620 isotropic deep-field pinpoint stars across the full sky
+        for (let i = 0; i < 620; i++) {
+          const mag = Math.pow(rand(), 3.6);
+          const depth = 0.18 + rand() * 0.68;
           stars.push({
             nx: rand(),
             ny: rand(),
-            r: 0.52 + depth * 0.96,
-            baseAlpha: 0.30 + depth * 0.56,
-            twinkleAmp: 0.14 + rand() * 0.28,
-            twinkleSpeed: 0.7 + rand() * 2.2,
+            r: 0.35 + mag * 1.05,
+            baseAlpha: 0.18 + Math.pow(rand(), 1.5) * 0.76,
+            twinkleAmp: mag > 0.35 ? (0.08 + rand() * 0.16) : 0,
+            twinkleSpeed: 0.5 + rand() * 1.4,
             phase: rand() * Math.PI * 2,
             depth,
-            rgb: pickColor(rand),
-            hero: false,
-            spikes: false,
-            eightPoint: false
+            rgb: pickStarRGB(rand),
+            bright: mag > 0.78
           });
         }
 
-        // 4. Bright Hero Jewel Stars with coronal glow & optical diffraction spikes (30 stars)
-        for (let i = 0; i < 30; i++) {
-          const isSpiked = i < 16;
-          const isEight = i < 6;
+        // 3. 32 crisp 1st-magnitude navigation stars (tiny optical airy halo, ZERO cartoon crosses)
+        for (let i = 0; i < 32; i++) {
           stars.push({
             nx: rand(),
             ny: rand(),
-            r: isEight ? (1.85 + rand() * 0.75) : (isSpiked ? (1.50 + rand() * 0.70) : (1.20 + rand() * 0.50)),
+            r: 0.95 + rand() * 0.48,
             baseAlpha: 0.82 + rand() * 0.18,
-            twinkleAmp: 0.16 + rand() * 0.20,
-            twinkleSpeed: 1.0 + rand() * 1.9,
+            twinkleAmp: 0.10 + rand() * 0.12,
+            twinkleSpeed: 0.6 + rand() * 1.2,
             phase: rand() * Math.PI * 2,
-            depth: 0.65 + rand() * 0.35,
-            rgb: i % 4 === 0 ? "254,243,199" : (i % 3 === 0 ? "186,230,253" : "248,250,252"),
-            hero: true,
-            spikes: isSpiked,
-            eightPoint: isEight
+            depth: 0.55 + rand() * 0.35,
+            rgb: pickStarRGB(rand),
+            bright: true
           });
         }
-      }
-
-      function spawnMeteor(now) {
-        const startX = width * (0.06 + Math.random() * 0.72);
-        const startY = height * (0.04 + Math.random() * 0.44);
-        const angle = (22 + Math.random() * 24) * (Math.PI / 180);
-        const speed = 540 + Math.random() * 340;
-        meteors.push({
-          x: startX,
-          y: startY,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          len: 95 + Math.random() * 110,
-          life: 0,
-          maxLife: 0.68 + Math.random() * 0.38,
-          born: now
-        });
       }
 
       function resize() {
@@ -5217,134 +5134,71 @@
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
-        buildNebulaBackdrop();
+        buildMilkyWayTexture();
         if (!stars.length) generateStars();
-        renderFrame(performance.now(), 0);
+        renderFrame(performance.now());
       }
 
-      let lastTime = performance.now();
-
-      function renderFrame(now, dt) {
+      function renderFrame(now) {
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        // Smoothly damp parallax toward current globe center
-        cosmicParallax.x += (cosmicParallax.targetX - cosmicParallax.x) * 0.12;
-        cosmicParallax.y += (cosmicParallax.targetY - cosmicParallax.y) * 0.12;
-        const pxShift = -(cosmicParallax.x - 36) * 2.4;
-        const pyShift = (cosmicParallax.y - 23) * 1.9;
+        // Smooth orbital star parallax linked to 3D globe rotation
+        cosmicParallax.x += (cosmicParallax.targetX - cosmicParallax.x) * 0.10;
+        cosmicParallax.y += (cosmicParallax.targetY - cosmicParallax.y) * 0.10;
+        const pxShift = -(cosmicParallax.x - 36) * 2.0;
+        const pyShift = (cosmicParallax.y - 23) * 1.6;
 
-        // Draw pre-rendered nebula & Milky Way backdrop
-        if (nebulaCanvas) {
-          ctx.drawImage(nebulaCanvas, 0, 0, width, height);
+        // Draw realistic fBm Milky Way backdrop with smooth filtering
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        if (milkyWayCanvas) {
+          ctx.drawImage(milkyWayCanvas, 0, 0, width, height);
         } else {
-          ctx.fillStyle = "#02050e";
+          ctx.fillStyle = "#02040a";
           ctx.fillRect(0, 0, width, height);
         }
 
         const t = now * 0.001;
 
-        // Draw multi-depth stars
+        // Draw 1,800 razor-sharp pinpoint stars
         for (let i = 0; i < stars.length; i++) {
           const s = stars[i];
           const x = ((s.nx * width + pxShift * s.depth) % width + width) % width;
           const y = ((s.ny * height + pyShift * s.depth) % height + height) % height;
-          const twinkle = prefersReduced ? 0 : Math.sin(t * s.twinkleSpeed + s.phase) * s.twinkleAmp;
-          const alpha = Math.max(0.08, Math.min(1, s.baseAlpha + twinkle));
+          const twinkle = (prefersReduced || !s.twinkleAmp) ? 0 : Math.sin(t * s.twinkleSpeed + s.phase) * s.twinkleAmp;
+          const alpha = Math.max(0.06, Math.min(1, s.baseAlpha + twinkle));
 
-          if (s.hero) {
-            const glowR = s.r * (s.eightPoint ? 6.8 : (s.spikes ? 5.4 : 3.8));
+          if (s.bright) {
+            // Subtle, tight photographic airy-disk glow (2.6x radius, never oversized)
+            const glowR = s.r * 2.8;
             const g = ctx.createRadialGradient(x, y, 0, x, y, glowR);
-            g.addColorStop(0, `rgba(${s.rgb}, ${alpha * 0.72})`);
-            g.addColorStop(0.38, `rgba(${s.rgb}, ${alpha * 0.22})`);
+            g.addColorStop(0, `rgba(${s.rgb}, ${alpha * 0.55})`);
+            g.addColorStop(0.5, `rgba(${s.rgb}, ${alpha * 0.14})`);
             g.addColorStop(1, `rgba(${s.rgb}, 0)`);
             ctx.fillStyle = g;
             ctx.beginPath();
             ctx.arc(x, y, glowR, 0, Math.PI * 2);
             ctx.fill();
-
-            if (s.spikes) {
-              const spLen = s.r * (5.2 + (alpha - 0.65) * 4.0);
-              ctx.strokeStyle = `rgba(${s.rgb}, ${alpha * 0.62})`;
-              ctx.lineWidth = 0.8;
-              ctx.beginPath();
-              ctx.moveTo(x - spLen, y);
-              ctx.lineTo(x + spLen, y);
-              ctx.moveTo(x, y - spLen);
-              ctx.lineTo(x, y + spLen);
-              ctx.stroke();
-
-              if (s.eightPoint) {
-                const dLen = spLen * 0.45;
-                ctx.strokeStyle = `rgba(${s.rgb}, ${alpha * 0.34})`;
-                ctx.lineWidth = 0.65;
-                ctx.beginPath();
-                ctx.moveTo(x - dLen, y - dLen);
-                ctx.lineTo(x + dLen, y + dLen);
-                ctx.moveTo(x + dLen, y - dLen);
-                ctx.lineTo(x - dLen, y + dLen);
-                ctx.stroke();
-              }
-            }
           }
 
           ctx.fillStyle = `rgba(${s.rgb}, ${alpha})`;
-          ctx.beginPath();
-          ctx.arc(x, y, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Occasional shooting stars (meteors) in deep-space periphery
-        if (!prefersReduced && dt > 0) {
-          if (now - lastMeteorAt > 3000 + Math.sin(now * 0.0017) * 1200) {
-            spawnMeteor(now);
-            lastMeteorAt = now;
-          }
-          ctx.save();
-          ctx.globalCompositeOperation = "lighter";
-          for (let i = meteors.length - 1; i >= 0; i--) {
-            const m = meteors[i];
-            m.life += dt;
-            if (m.life >= m.maxLife) {
-              meteors.splice(i, 1);
-              continue;
-            }
-            m.x += m.vx * dt;
-            m.y += m.vy * dt;
-            const prog = m.life / m.maxLife;
-            const fade = Math.sin(prog * Math.PI);
-            const speedMag = Math.hypot(m.vx, m.vy) || 1;
-            const tx = m.x - (m.vx / speedMag) * m.len * fade;
-            const ty = m.y - (m.vy / speedMag) * m.len * fade;
-
-            const grad = ctx.createLinearGradient(m.x, m.y, tx, ty);
-            grad.addColorStop(0, `rgba(240, 249, 255, ${fade * 0.92})`);
-            grad.addColorStop(0.28, `rgba(125, 211, 252, ${fade * 0.55})`);
-            grad.addColorStop(1, "rgba(56, 189, 248, 0)");
-
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = 1.6;
-            ctx.lineCap = "round";
+          if (s.r < 0.72) {
+            // Sub-pixel crisp dot for micro-stars (faster & sharper than blurred tiny arcs)
+            const sz = s.r * 1.6;
+            ctx.fillRect(x - sz * 0.5, y - sz * 0.5, sz, sz);
+          } else {
             ctx.beginPath();
-            ctx.moveTo(m.x, m.y);
-            ctx.lineTo(tx, ty);
-            ctx.stroke();
-
-            ctx.fillStyle = `rgba(255, 255, 255, ${fade * 0.95})`;
-            ctx.beginPath();
-            ctx.arc(m.x, m.y, 1.5, 0, Math.PI * 2);
+            ctx.arc(x, y, s.r, 0, Math.PI * 2);
             ctx.fill();
           }
-          ctx.restore();
         }
 
         ctx.restore();
       }
 
       function tick(now) {
-        const dt = Math.min(0.05, Math.max(0, (now - lastTime) * 0.001));
-        lastTime = now;
-        if (heroVisible) renderFrame(now, dt);
+        if (heroVisible) renderFrame(now);
         rafId = requestAnimationFrame(tick);
       }
 
