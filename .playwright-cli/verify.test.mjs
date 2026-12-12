@@ -18,10 +18,10 @@ vm.createContext(sandbox);
 vm.runInContext(purePart + '\nthis.__exports = { DESTINATIONS, HOME_COORDS, haversineKm, buildCurvedArc, toLngLat, buildGeodesicLngLat };', sandbox);
 const { DESTINATIONS, HOME_COORDS, haversineKm, buildCurvedArc, toLngLat, buildGeodesicLngLat } = sandbox.__exports;
 
-test('has 38 destinations with valid unique schema, 3 photos, captions, and soloGuide', () => {
-  assert.equal(DESTINATIONS.length, 38);
-  assert.equal(DESTINATIONS.filter(d => d.tier === 'S').length, 13);
-  assert.equal(DESTINATIONS.filter(d => d.tier === 'A').length, 13);
+test('has 40 destinations with valid unique schema, 3 photos, captions, and soloGuide', () => {
+  assert.equal(DESTINATIONS.length, 40);
+  assert.equal(DESTINATIONS.filter(d => d.tier === 'S').length, 14);
+  assert.equal(DESTINATIONS.filter(d => d.tier === 'A').length, 14);
   assert.equal(DESTINATIONS.filter(d => d.tier === 'B').length, 7);
   assert.equal(DESTINATIONS.filter(d => d.tier === 'C').length, 5);
 
@@ -98,6 +98,12 @@ test('factual, tier reclassification, and safety checks verified', () => {
   assert.equal(byId.iceland.tier, 'S');
   assert.equal(byId.cappadocia.tier, 'S');
   assert.equal(byId.greece.tier, 'S');
+  assert.equal(byId.barcelona.tier, 'S');
+  assert.equal(byId.barcelona.iata, 'BCN');
+  assert.ok(!byId.barcelona.seasons.includes('Q3'), 'Barcelona slice must avoid Jun-Aug peak heat/crowds');
+  assert.equal(byId.lisbon.tier, 'A');
+  assert.equal(byId.lisbon.iata, 'LIS');
+  assert.ok(byId.lisbon.name.includes('里斯本') && byId.lisbon.name.includes('辛特拉'));
   assert.ok(byId.greece.name.includes('克里特') && byId.greece.name.includes('扎金索斯'));
   assert.ok(!byId.greece.name.includes('圣托里尼'));
   assert.ok(byId.greece.imgs.every(u => !u.includes('Santorini') && !u.includes('Parthenon')));
