@@ -632,6 +632,311 @@
     .pin-marker.tier-B { background: var(--tier-b); }
     .pin-marker.tier-C { background: var(--tier-c); }
 
+    /* 今日最适出行 · 首页地图发光信标 */
+    .pin-marker.is-daily-pick {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #090d16;
+      background: radial-gradient(circle at 32% 30%, #fef9c3 0%, #fbbf24 55%, #f59e0b 100%);
+      border: 2.5px solid #fffbeb;
+      box-shadow:
+        0 0 0 5px rgba(251, 191, 36, 0.34),
+        0 0 22px 6px rgba(251, 191, 36, 0.72),
+        0 0 42px 10px rgba(56, 189, 248, 0.34);
+      animation: dailyBeaconCore 2.4s ease-in-out infinite;
+    }
+    .pin-marker.is-daily-pick::before,
+    .pin-marker.is-daily-pick::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 2px solid rgba(253, 224, 71, 0.85);
+      pointer-events: none;
+      animation: dailyBeaconWave 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    .pin-marker.is-daily-pick::after {
+      inset: -12px;
+      border-color: rgba(56, 189, 248, 0.55);
+      animation-delay: 1.15s;
+    }
+    @keyframes dailyBeaconCore {
+      0%, 100% {
+        box-shadow:
+          0 0 0 5px rgba(251, 191, 36, 0.34),
+          0 0 20px 5px rgba(251, 191, 36, 0.72),
+          0 0 38px 8px rgba(56, 189, 248, 0.30);
+      }
+      50% {
+        box-shadow:
+          0 0 0 8px rgba(253, 224, 71, 0.42),
+          0 0 30px 10px rgba(251, 191, 36, 0.92),
+          0 0 52px 14px rgba(56, 189, 248, 0.45);
+      }
+    }
+    @keyframes dailyBeaconWave {
+      0% { transform: scale(0.8); opacity: 0.92; }
+      100% { transform: scale(2.35); opacity: 0; }
+    }
+    .daily-pin-tag {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(9, 14, 26, 0.94);
+      border: 1px solid rgba(251, 191, 36, 0.72);
+      color: #fef3c7;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      max-width: 196px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), 0 0 14px rgba(251, 191, 36, 0.35);
+      pointer-events: none;
+    }
+    .daily-pin-tag::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 5px solid transparent;
+      border-top-color: rgba(251, 191, 36, 0.72);
+    }
+    .daily-pin-tag-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fde047;
+      box-shadow: 0 0 8px #fde047;
+      flex-shrink: 0;
+    }
+
+    /* 首页左侧悬浮：今日最适出行推荐卡片 */
+    .daily-spotlight {
+      position: absolute;
+      top: 88px;
+      left: 18px;
+      z-index: 410;
+      width: 288px;
+      background: linear-gradient(165deg, rgba(13, 21, 38, 0.92), rgba(7, 11, 20, 0.90));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(251, 191, 36, 0.36);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.62), 0 0 28px rgba(251, 191, 36, 0.10);
+      overflow: hidden;
+      pointer-events: auto;
+      transition: transform 0.25s var(--ease), opacity 0.25s var(--ease);
+    }
+    .daily-spotlight-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px 9px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.14), rgba(56, 189, 248, 0.05) 75%, transparent);
+    }
+    .daily-spotlight-kicker {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .daily-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fde047;
+      box-shadow: 0 0 10px rgba(253, 224, 71, 0.95);
+      flex-shrink: 0;
+    }
+    .daily-kicker-text {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde68a;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .daily-streak-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .daily-toggle-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .daily-toggle-btn:hover {
+      color: #fff;
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.16);
+    }
+    .daily-spotlight-body {
+      padding: 11px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .daily-spotlight.collapsed .daily-spotlight-body {
+      display: none;
+    }
+    .daily-spotlight.collapsed .daily-spotlight-head {
+      border-bottom: none;
+    }
+    .daily-hero-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .daily-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      background: #131d33;
+    }
+    .daily-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+    .daily-dest-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.28;
+      margin-bottom: 3px;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .daily-dest-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .daily-tier-mark {
+      color: #fbbf24;
+      font-weight: 800;
+    }
+    .daily-signals {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .daily-sig-row {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 6px;
+      align-items: baseline;
+      font-size: 11px;
+      line-height: 1.42;
+    }
+    .daily-sig-k {
+      color: var(--text-dim);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .daily-sig-v {
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+    .daily-sig-v.good { color: #fde68a; }
+    .daily-sig-v.weather { color: #7dd3fc; }
+    .daily-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+    }
+    .daily-btn {
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .daily-btn:hover {
+      background: rgba(30, 41, 59, 0.92);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fff;
+    }
+    .daily-btn.primary {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #090d16;
+      border-color: #fde047;
+    }
+    .daily-btn.primary:hover {
+      filter: brightness(1.06);
+      color: #090d16;
+    }
+    .daily-btn.check {
+      padding: 7px 8px;
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.34);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .daily-btn.check:hover {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: rgba(16, 185, 129, 0.65);
+      color: #a7f3d0;
+    }
+    .daily-empty-done {
+      font-size: 12px;
+      color: #a7f3d0;
+      line-height: 1.5;
+      padding: 4px 2px;
+    }
+    .leg-swatch.daily-glow {
+      background: #fde047;
+      box-shadow: 0 0 8px rgba(253, 224, 71, 0.9);
+    }
+
     .atlas-tooltip-popup { z-index: 440; pointer-events: none; }
     .atlas-tooltip-popup .maplibregl-popup-tip { display: none !important; }
     .atlas-tooltip-popup .maplibregl-popup-content {
@@ -1709,6 +2014,16 @@
       .panorama-roster.collapsed {
         transform: translateY(calc(100% + 24px));
       }
+      .daily-spotlight {
+        top: 108px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+      }
+      .daily-pin-tag {
+        font-size: 10px;
+        padding: 3px 7px;
+      }
       .hero-bottom-dock {
         left: 10px;
         right: 10px;
@@ -1815,6 +2130,9 @@
       <div class="roster-list" id="roster-list"></div>
     </aside>
 
+    <!-- 左侧首屏：今日最适出行推荐卡片（联动实时天气 + 哈里发大学/阿联酋/所在国假日） -->
+    <aside class="daily-spotlight" id="daily-spotlight" data-testid="daily-spotlight" aria-label="今日最适出行推荐"></aside>
+
     <!-- 底部悬浮控制条 -->
     <div class="hero-bottom-dock">
       <div class="dock-left">
@@ -1825,6 +2143,7 @@
           <button type="button" class="region-btn" data-region="io" onclick="jumpRegion('io')">非洲与印度洋</button>
         </div>
         <div class="legend-bar" aria-label="地图图例">
+          <span class="leg-item"><span class="leg-swatch daily-glow"></span>今日推荐</span>
           <span class="leg-item"><span class="leg-swatch" style="background:var(--amber)"></span>大本营 / S级</span>
           <span class="leg-item"><span class="leg-swatch" style="background:var(--emerald)"></span>已通关航迹</span>
           <span class="leg-item"><span class="leg-swatch" style="background:var(--tier-a)"></span>A级高光</span>
@@ -4245,6 +4564,430 @@
       return buildCurvedArc(from, to, steps).map(toLngLat);
     }
 
+    // ================= DAILY ORBITAL RECOMMENDATION ENGINE (实时天气 + 哈里发大学校历 + 阿联酋/目的地假日) =================
+    const DAILY_PICK_STORAGE_KEY = "auh_travel_atlas_daily_pick_v1";
+    const WEATHER_CACHE_STORAGE_KEY = "auh_travel_atlas_weather_v1";
+
+    // Khalifa University (KU) Academic Calendar 2025-2027 + UAE Official Public Holidays 2025-2027
+    const KU_UAE_HOLIDAYS = [
+      // 2025-2026 Academic Year
+      { name: "阿联酋国庆连休", start: "2025-12-01", end: "2025-12-03", days: 4, kind: "short", source: "UAE/KU" },
+      { name: "哈里发大学寒假", start: "2025-12-22", end: "2026-01-11", days: 18, kind: "long", source: "KU" },
+      { name: "哈里发大学春假 & 开斋节", start: "2026-03-16", end: "2026-03-27", days: 12, kind: "long", source: "KU/UAE" },
+      { name: "KU 春季期末后间歇期", start: "2026-05-15", end: "2026-05-25", days: 10, kind: "long", source: "KU" },
+      { name: "阿联酋宰牲节连休", start: "2026-05-26", end: "2026-05-29", days: 5, kind: "short", source: "UAE/KU" },
+      { name: "伊斯兰新年假日", start: "2026-06-16", end: "2026-06-17", days: 3, kind: "short", source: "UAE/KU" },
+      { name: "KU 暑期长假窗口", start: "2026-07-08", end: "2026-08-22", days: 16, kind: "long", source: "KU" },
+      { name: "先知诞辰假日", start: "2026-08-25", end: "2026-08-25", days: 3, kind: "short", source: "UAE/KU" },
+      { name: "阿联酋国庆连休", start: "2026-12-02", end: "2026-12-03", days: 4, kind: "short", source: "UAE/KU" },
+      // 2026-2027 Academic Year
+      { name: "哈里发大学寒假", start: "2026-12-21", end: "2027-01-10", days: 18, kind: "long", source: "KU" },
+      { name: "阿联酋开斋节连休", start: "2027-03-09", end: "2027-03-11", days: 5, kind: "short", source: "UAE/KU" },
+      { name: "哈里发大学春假", start: "2027-04-05", end: "2027-04-09", days: 9, kind: "long", source: "KU" },
+      { name: "KU 春季结课 + 宰牲节", start: "2027-05-15", end: "2027-05-30", days: 14, kind: "long", source: "KU/UAE" },
+      { name: "伊斯兰新年假日", start: "2027-06-06", end: "2027-06-06", days: 3, kind: "short", source: "UAE/KU" },
+      { name: "KU 暑期长假窗口", start: "2027-07-08", end: "2027-08-22", days: 16, kind: "long", source: "KU" },
+      { name: "先知诞辰假日", start: "2027-08-14", end: "2027-08-14", days: 3, kind: "short", source: "UAE/KU" },
+      { name: "阿联酋国庆连休", start: "2027-12-02", end: "2027-12-03", days: 4, kind: "short", source: "UAE/KU" },
+      { name: "哈里发大学寒假", start: "2027-12-20", end: "2028-01-09", days: 18, kind: "long", source: "KU" }
+    ];
+
+    const WMO_WEATHER_MAP = {
+      0: { label: "晴空万里", quality: 10 },
+      1: { label: "晴间少云", quality: 9 },
+      2: { label: "多云舒适", quality: 7 },
+      3: { label: "阴天", quality: 4 },
+      45: { label: "轻雾", quality: 3 },
+      48: { label: "浓雾", quality: 1 },
+      51: { label: "零星毛毛雨", quality: 2 },
+      53: { label: "小雨", quality: 0 },
+      55: { label: "中雨", quality: -4 },
+      61: { label: "阵雨", quality: -3 },
+      63: { label: "持续降雨", quality: -8 },
+      65: { label: "大雨", quality: -14 },
+      71: { label: "小雪", quality: 2 },
+      73: { label: "中雪", quality: -2 },
+      75: { label: "大雪", quality: -9 },
+      77: { label: "雪粒", quality: -3 },
+      80: { label: "短时阵雨", quality: -2 },
+      81: { label: "强阵雨", quality: -8 },
+      82: { label: "暴雨", quality: -16 },
+      85: { label: "阵雪", quality: 0 },
+      86: { label: "强阵雪", quality: -10 },
+      95: { label: "雷暴", quality: -18 },
+      96: { label: "雷暴冰雹", quality: -22 },
+      99: { label: "强雷暴", quality: -24 }
+    };
+
+    function formatDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseYmdUtc(ymd) {
+      const [y, m, d] = ymd.split("-").map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function parseDurationRange(durationStr) {
+      const nums = String(durationStr || "4").match(/\d+/g);
+      if (!nums || !nums.length) return { min: 4, max: 4 };
+      const min = Number(nums[0]);
+      const max = nums.length > 1 ? Number(nums[1]) : min;
+      return { min, max };
+    }
+
+    function monthToQuarter(month) {
+      if (month <= 3) return "Q1";
+      if (month <= 6) return "Q2";
+      if (month <= 9) return "Q3";
+      return "Q4";
+    }
+
+    // Pure logic: analyze current time against Khalifa University academic calendar & UAE public holidays
+    function analyzeTimeWindow(nowDate = new Date()) {
+      const dateKey = formatDateKey(nowDate);
+      const todayUtc = parseYmdUtc(dateKey);
+      const month = nowDate.getMonth() + 1;
+      const day = nowDate.getDate();
+      const dayOfWeek = nowDate.getDay(); // 0 Sun .. 6 Sat
+      const quarter = monthToQuarter(month);
+
+      // Build recurring fallback entries for years beyond 2027
+      const y = nowDate.getFullYear();
+      const allHolidays = KU_UAE_HOLIDAYS.slice();
+      if (y >= 2028) {
+        allHolidays.push(
+          { name: "哈里发大学寒假 (Winter Break)", start: `${y - 1}-12-20`, end: `${y}-01-10`, days: 18, kind: "long", source: "KU" },
+          { name: "哈里发大学春假 (Spring Break)", start: `${y}-03-23`, end: `${y}-03-31`, days: 9, kind: "long", source: "KU" },
+          { name: "KU 暑期长假窗口 (Summer Recess)", start: `${y}-07-08`, end: `${y}-08-22`, days: 16, kind: "long", source: "KU" },
+          { name: "阿联酋国庆连休 (Eid Al Etihad)", start: `${y}-12-02`, end: `${y}-12-03`, days: 4, kind: "short", source: "UAE/KU" },
+          { name: "哈里发大学寒假 (Winter Break)", start: `${y}-12-20`, end: `${y + 1}-01-10`, days: 18, kind: "long", source: "KU" }
+        );
+      }
+
+      // 1. Check active holiday/break today
+      for (const h of allHolidays) {
+        const s = parseYmdUtc(h.start);
+        const e = parseYmdUtc(h.end);
+        if (todayUtc >= s && todayUtc <= e) {
+          const daysLeft = Math.max(1, Math.round((e - todayUtc) / 86400000) + 1);
+          return {
+            dateKey,
+            month,
+            day,
+            quarter,
+            kind: h.kind === "long" ? "active_long" : "active_short",
+            availableDays: h.kind === "long" ? Math.max(daysLeft, Math.min(h.days, 14)) : h.days,
+            holidayName: h.name,
+            daysUntil: 0,
+            label: `${h.name}进行中 · 黄金窗口约 ${Math.max(daysLeft, h.kind === "short" ? h.days : daysLeft)} 天`
+          };
+        }
+      }
+
+      // 2. Check upcoming KU/UAE break within 14 days (perfect pre-booking window)
+      let nearest = null;
+      for (const h of allHolidays) {
+        const s = parseYmdUtc(h.start);
+        const diff = Math.round((s - todayUtc) / 86400000);
+        if (diff > 0 && diff <= 14) {
+          if (!nearest || diff < nearest.diff) nearest = { ...h, diff };
+        }
+      }
+      if (nearest) {
+        return {
+          dateKey,
+          month,
+          day,
+          quarter,
+          kind: nearest.kind === "long" ? "upcoming_long" : "upcoming_short",
+          availableDays: nearest.days,
+          holidayName: nearest.name,
+          daysUntil: nearest.diff,
+          label: `距${nearest.name}仅 ${nearest.diff} 天 · 可排 ${nearest.kind === "long" ? "7–14天长线" : "3–5天切片"}`
+        };
+      }
+
+      // 3. Regular KU semester week (Thu/Fri/Sat UAE weekend + 1–2 day flexible leave)
+      const isWeekendEve = dayOfWeek === 4 || dayOfWeek === 5 || dayOfWeek === 6;
+      return {
+        dateKey,
+        month,
+        day,
+        quarter,
+        kind: "weekend",
+        availableDays: 4,
+        holidayName: null,
+        daysUntil: null,
+        label: isWeekendEve
+          ? "KU 常规学期周末 · 最适合 3–4 天短程特种兵"
+          : "KU 常规学期周 · 优先 3–4 天短程直飞切片"
+      };
+    }
+
+    // Pure logic: evaluate destination-country holidays, festivals & seasonal climate peaks/restrictions
+    function evaluateDestCountryHoliday(dest, nowDate = new Date()) {
+      const m = nowDate.getMonth() + 1;
+      const d = nowDate.getDate();
+      const md = m * 100 + d; // e.g. 423 for Apr 23
+      const ymd = formatDateKey(nowDate);
+      const id = dest.id;
+
+      // Ramadan windows (2026: Feb 18 - Mar 19; 2027: Feb 8 - Mar 8)
+      const inRamadan = (ymd >= "2026-02-18" && ymd <= "2026-03-19") || (ymd >= "2027-02-08" && ymd <= "2027-03-08");
+      // Western Easter peak windows (2026: Apr 2-6; 2027: Mar 25-29)
+      const inEaster = (ymd >= "2026-04-02" && ymd <= "2026-04-06") || (ymd >= "2027-03-25" && ymd <= "2027-03-29");
+      // Western Christmas / New Year closures
+      const inChristmas = md >= 1223 || md <= 102;
+
+      const schengenIds = new Set(["dolomites", "iceland", "switzerland", "norway", "greece", "barcelona", "madeira", "austria", "croatia", "amalfi", "spain", "lisbon"]);
+      const menaConservativeIds = new Set(["jordan", "saudi", "oman", "morocco"]);
+      const menaTourismIds = new Set(["cairo", "dahab", "luxor", "cappadocia", "istanbul", "antalya", "samarkand"]);
+
+      // High-impact destination-specific festivals & hard climate gates
+      if (id === "barcelona") {
+        if (md >= 418 && md <= 426) return { score: 16, note: "恰逢圣乔治节 (Sant Jordi) 玫瑰与书海封神季" };
+        if (md >= 920 && md <= 928) return { score: 15, note: "恰逢 La Mercè 圣梅尔塞节叠人塔与烟火季" };
+        if (m >= 6 && m <= 8) return { score: -18, note: "当地暑期酷热且邮轮人潮爆满，建议错峰" };
+      }
+      if (id === "lisbon") {
+        if (md >= 510 && md <= 531) return { score: 14, note: "全城蓝花楹紫海盛放 + 晴朗微风黄金期" };
+        if (md >= 610 && md <= 615) return { score: 14, note: "恰逢圣安东尼奥节 (Santos Populares) 街头狂欢" };
+      }
+      if (id === "oman") {
+        if (md >= 715 && md <= 905) return { score: 16, note: "塞拉莱 Khareef 季风绿洲期（阿拉伯半岛唯一避暑奇观）" };
+        if (m >= 5 && m <= 6) return { score: -12, note: "北线干热高温，建议等 7 月中旬塞拉莱季风或 11 月凉季" };
+      }
+      if (id === "socotra") {
+        if (m >= 5 && m <= 9) return { score: -35, note: "印度洋强季风期停航封岛，严禁 5–9 月前往" };
+        if (m === 3 || m === 4) return { score: 10, note: "沙漠玫瑰盛开 + 海况极佳的黄金窗" };
+      }
+      if (id === "safari") {
+        if (m >= 7 && m <= 10) return { score: 15, note: "马赛马拉角马渡河大迁徙巅峰期" };
+        if (m === 4 || m === 5) return { score: -16, note: "东非大雨季泥泞路况，动物分散" };
+      }
+      if (id === "nepal") {
+        if (m >= 6 && m <= 8) return { score: -24, note: "喜马拉雅强季风雨季多云雾、水蛭多" };
+        if (m === 10 || m === 11 || m === 3 || m === 4) return { score: 12, note: "尼泊尔旱季高通透度雪山徒步黄金窗" };
+      }
+      if (id === "iceland" || id === "norway") {
+        if (m >= 11 || m <= 3) return { score: 11, note: "极光爆发 + 蓝冰洞开放窗口（需追晴朗夜空）" };
+        if (m >= 6 && m <= 8) return { score: 10, note: "午夜阳光 + 峡湾与高地公路全线解封" };
+      }
+      if (id === "dolomites" || id === "switzerland" || id === "austria") {
+        if (m === 11 || m === 4) return { score: -10, note: "阿尔卑斯换季淡季，部分高山缆车检修" };
+        if (m >= 6 && m <= 10) return { score: 10, note: "高山草甸/秋色步道与缆车全面开放" };
+      }
+      if (id === "greece" || id === "croatia" || id === "amalfi" || id === "spain") {
+        if (md >= 725 && md <= 828) return { score: -15, note: "欧洲暑期 Ferragosto 峰值，高温高价且人流密集" };
+      }
+      if (id === "southafrica") {
+        if (m >= 11 || m <= 3) return { score: 10, note: "南半球开普敦盛夏晴朗旱季，桌山能见度极佳" };
+      }
+      if (id === "namibia") {
+        if (m >= 5 && m <= 10) return { score: 10, note: "纳米比亚干季凉爽，埃托沙水坑动物高度集中" };
+      }
+      if (id === "srilanka") {
+        if (m >= 12 || m <= 4) return { score: 9, note: "西南海岸干季晴海（米瑞莎追蓝鲸 + 冲浪最佳）" };
+        if (m >= 5 && m <= 9) return { score: 6, note: "东海岸干季晴海（亭可马里/阿鲁加姆湾）" };
+      }
+
+      // General regional holiday effects
+      if (inRamadan && menaConservativeIds.has(id)) {
+        return { score: -8, note: "当地斋月期间白天餐饮受限、部分景点提前闭馆" };
+      }
+      if (inRamadan && menaTourismIds.has(id)) {
+        return { score: -3, note: "当地斋月氛围浓厚（日落后夜市热闹，部分景点略早闭馆）" };
+      }
+      if (inChristmas && schengenIds.has(id) && id !== "iceland" && id !== "norway" && id !== "switzerland") {
+        return { score: -7, note: "当地圣诞新年公众假期，部分商铺闭店且机酒偏贵" };
+      }
+      if (inEaster && schengenIds.has(id)) {
+        return { score: -5, note: "欧洲复活节假期周，热门景点需提前抢票" };
+      }
+
+      return { score: 4, note: "当地无大型假日拥堵，游览体验从容" };
+    }
+
+    // Pure logic: score real-time 5-day Open-Meteo weather tailored to destination climate type
+    function scoreDestinationWeather(dest, weather) {
+      if (!weather || typeof weather.tempMax !== "number") {
+        return { score: 0, summary: "季节气候匹配（实时天气同步中）", isSevere: false, isLive: false };
+      }
+
+      const wmo = WMO_WEATHER_MAP[weather.weatherCode] || { label: "多云", quality: 4 };
+      const tmax = Math.round(weather.tempMax);
+      const tmin = Math.round(weather.tempMin);
+      const rain5d = Math.round((weather.rain5d || 0) * 10) / 10;
+      const isColdAurora = dest.id === "iceland" || dest.id === "norway" || dest.id === "switzerland" || dest.id === "dolomites" || dest.id === "almaty" || dest.id === "kazbegi" || dest.id === "nepal";
+      const isBeachWater = dest.tags.includes("水") && !isColdAurora;
+
+      let score = wmo.quality; // -24 .. +10
+      let isSevere = false;
+
+      // Rain penalty across 5-day forecast
+      if (rain5d <= 2) score += 8;
+      else if (rain5d <= 12) score += 2;
+      else if (rain5d <= 30) score -= 7;
+      else {
+        score -= 16;
+        isSevere = true;
+      }
+
+      if (wmo.quality <= -14) isSevere = true;
+
+      // Temperature comfort tailored to destination profile
+      if (isColdAurora) {
+        // Cold crisp clear weather is GREAT in alpine/arctic winter; only extreme blizzard or >34C hurts
+        if (tmax >= -6 && tmax <= 24) score += 8;
+        else if (tmax < -14) score -= 8;
+        else if (tmax > 30) score -= 6;
+      } else if (isBeachWater) {
+        if (tmax >= 21 && tmax <= 32) score += 10;
+        else if (tmax >= 17 && tmax <= 35) score += 4;
+        else if (tmax > 38) { score -= 14; isSevere = true; }
+        else if (tmax < 14) score -= 8;
+      } else {
+        // Heritage / desert / city / hiking
+        if (tmax >= 14 && tmax <= 28) score += 10;
+        else if (tmax >= 9 && tmax <= 33) score += 4;
+        else if (tmax > 38) { score -= 15; isSevere = true; }
+        else if (tmax < 2) score -= 7;
+      }
+
+      const rainTag = rain5d <= 2 ? "未来5天少雨" : (rain5d <= 18 ? `5天小雨 ${rain5d}mm` : `未来多雨 ${rain5d}mm`);
+      return {
+        score,
+        summary: `${wmo.label} ${tmin}°–${tmax}°C · ${rainTag}`,
+        isSevere,
+        isLive: true
+      };
+    }
+
+    // Pure logic: composite suitability score for a single destination on a given date
+    function scoreDestinationForToday(dest, timeCtx, weather) {
+      let score = 0;
+
+      // 1. Curated priority tier & awe (high-purity bias toward S/A masterpieces)
+      const tierBase = { S: 28, A: 20, B: 11, C: 14 };
+      score += (tierBase[dest.tier] || 10) + (dest.awe || 4) * 2.5;
+
+      // 2. Season match (strictly reward destinations currently in their prime quarter)
+      const inPrimeSeason = dest.seasons.includes(timeCtx.quarter);
+      score += inPrimeSeason ? 24 : -26;
+
+      // 3. Fit with Khalifa University / UAE holiday time window
+      const dur = parseDurationRange(dest.duration);
+      if (timeCtx.kind === "active_long" || timeCtx.kind === "upcoming_long") {
+        // Long KU break (Winter / Spring / Summer): reward 5–16d marquee trips & long-haul gems
+        if (dur.min >= 5 && dur.min <= timeCtx.availableDays) score += 16;
+        else if (dur.min <= 4) score += 6;
+        else if (dur.min > timeCtx.availableDays + 4) score -= 10;
+      } else if (timeCtx.kind === "active_short" || timeCtx.kind === "upcoming_short") {
+        // 4–5 day Eid / National Day long weekend: sweet spot is 3–5 day slice & flight <= 6.5h
+        if (dur.min <= 5 && dest.flightHrs <= 6.5) score += 18;
+        else if (dur.min <= 6 && dest.flightHrs <= 8) score += 8;
+        else score -= 18;
+      } else {
+        // Normal KU semester week: strongly favor 3–4 day short-haul (<= 5h) commando slices
+        if (dest.tags.includes("短程特种兵") && dur.min <= 4) score += 22;
+        else if (dest.flightHrs <= 5.5 && dur.min <= 5) score += 12;
+        else if (dur.min >= 10 || dest.flightHrs >= 8.5) score -= 22;
+        else score -= 6;
+      }
+
+      // 4. Destination-country holiday / festival / hard seasonal gate
+      const destHoliday = evaluateDestCountryHoliday(dest, new Date(parseYmdUtc(timeCtx.dateKey)));
+      score += destHoliday.score;
+
+      // 5. Real-time weather suitability
+      const wx = scoreDestinationWeather(dest, weather);
+      score += wx.score;
+
+      return {
+        score: Math.round(score * 10) / 10,
+        inPrimeSeason,
+        destHoliday,
+        weatherInfo: wx
+      };
+    }
+
+    // Pure logic: enforce 1 pick/day, allow multi-day consecutive continuity, auto-switch immediately when visited
+    function selectDailyRecommendation(destinations, visitedMap, nowDate = new Date(), weatherMap = {}, savedPick = null) {
+      const timeCtx = analyzeTimeWindow(nowDate);
+      const candidates = destinations.filter(d => !visitedMap[d.id]);
+      if (!candidates.length) {
+        return { pick: null, timeCtx, allVisited: true };
+      }
+
+      const scored = candidates.map(d => {
+        const evalRes = scoreDestinationForToday(d, timeCtx, weatherMap[d.id]);
+        return { dest: d, ...evalRes };
+      }).sort((a, b) => (b.score - a.score) || (a.dest.rank - b.dest.rank));
+
+      const top = scored[0];
+      const hasLiveWeather = Object.keys(weatherMap || {}).length > 0;
+
+      // Check existing saved pick (same day lock OR multi-day streak continuity)
+      if (savedPick && savedPick.destId && !visitedMap[savedPick.destId]) {
+        const prevEntry = scored.find(x => x.dest.id === savedPick.destId);
+        if (prevEntry) {
+          // Case A: Same calendar day -> strict 1-pick/day lock once live weather has been evaluated.
+          // If savedPick was only a pre-weather placeholder (weatherLoaded: false) and live weather just arrived, allow upgrading to the true live-weather winner!
+          if (savedPick.dateKey === timeCtx.dateKey) {
+            const firstWeatherArrival = hasLiveWeather && !savedPick.weatherLoaded;
+            if (!firstWeatherArrival) {
+              return {
+                pick: prevEntry.dest,
+                evalRes: prevEntry,
+                timeCtx,
+                streakDays: Math.max(1, savedPick.streakDays || 1),
+                firstDateKey: savedPick.firstDateKey || timeCtx.dateKey,
+                dateKey: timeCtx.dateKey,
+                weatherLoaded: hasLiveWeather,
+                allVisited: false
+              };
+            }
+          } else {
+            // Case B: New calendar day -> allow consecutive multi-day recommendation via continuity hysteresis (+9 pts)
+            // Keep recommending the same destination across many days as long as it's unvisited, in good weather, and stays top-tier!
+            const stillGreat = !prevEntry.weatherInfo.isSevere && prevEntry.inPrimeSeason && (prevEntry.score + 9 >= top.score);
+            if (stillGreat) {
+              const firstKey = savedPick.firstDateKey || savedPick.dateKey;
+              const firstUtc = parseYmdUtc(firstKey);
+              const curUtc = parseYmdUtc(timeCtx.dateKey);
+              const nextStreak = Math.max((savedPick.streakDays || 1) + 1, Math.round((curUtc - firstUtc) / 86400000) + 1);
+              return {
+                pick: prevEntry.dest,
+                evalRes: prevEntry,
+                timeCtx,
+                streakDays: nextStreak,
+                firstDateKey: firstKey,
+                dateKey: timeCtx.dateKey,
+                weatherLoaded: hasLiveWeather,
+                allVisited: false
+              };
+            }
+          }
+        }
+      }
+
+      // Fresh pick (first day, previous pick marked visited, or weather/holiday window shifted decisively)
+      return {
+        pick: top.dest,
+        evalRes: top,
+        timeCtx,
+        streakDays: 1,
+        firstDateKey: timeCtx.dateKey,
+        dateKey: timeCtx.dateKey,
+        weatherLoaded: hasLiveWeather,
+        allVisited: false
+      };
+    }
+
     // ================= MAPLIBRE 3D GLOBE ENGINE (真实比例球形地球 · 100% 免 API Key) =================
     const BASEMAP_STORAGE_KEY = "auh_travel_atlas_basemap_v4";
     const PROJECTION_STORAGE_KEY = "auh_travel_atlas_proj_v1";
@@ -4455,6 +5198,31 @@
               "line-color": "#10b981",
               "line-width": 2.6,
               "line-opacity": 0.96
+            }
+          },
+          {
+            id: "arcs-daily-glow",
+            type: "line",
+            source: "flight-arcs",
+            filter: ["==", ["get", "isDailyPick"], true],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": "#fbbf24",
+              "line-width": 10,
+              "line-opacity": 0.34,
+              "line-blur": 4
+            }
+          },
+          {
+            id: "arcs-daily",
+            type: "line",
+            source: "flight-arcs",
+            filter: ["==", ["get", "isDailyPick"], true],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": "#fef08a",
+              "line-width": 3.0,
+              "line-opacity": 0.98
             }
           },
           {
@@ -5080,13 +5848,16 @@
       DESTINATIONS.forEach(d => { d._marker = null; });
 
       // Update GPU spherical great-circle flight arcs
+      const dailyId = currentDailyRec && currentDailyRec.pick ? currentDailyRec.pick.id : null;
       const arcFeatures = list.map(d => {
         const isVisited = !!state.visited[d.id];
+        const isDailyPick = !isVisited && d.id === dailyId;
         return {
           type: "Feature",
           properties: {
             id: d.id,
             visited: isVisited,
+            isDailyPick,
             tier: d.tier,
             color: isVisited ? "#10b981" : TIER_COLORS[d.tier]
           },
@@ -5122,21 +5893,28 @@
       // Destination Markers
       list.forEach(d => {
         const isVisited = !!state.visited[d.id];
-        const label = isVisited ? "✓" : (d.rank === 0 ? "★" : String(d.rank));
+        const isDailyPick = !isVisited && d.id === dailyId;
+        const label = isVisited ? "✓" : (isDailyPick ? "✦" : (d.rank === 0 ? "★" : String(d.rank)));
 
         const el = document.createElement("button");
         el.type = "button";
-        el.className = `pin-marker ${isVisited ? "visited" : "tier-" + d.tier}`;
-        el.setAttribute("aria-label", `${d.name} (${d.tier}级)`);
-        el.textContent = label;
-        el.style.zIndex = isVisited ? "22" : (d.tier === "S" ? "18" : "12");
+        el.className = `pin-marker ${isVisited ? "visited" : "tier-" + d.tier}${isDailyPick ? " is-daily-pick" : ""}`;
+        el.setAttribute("aria-label", isDailyPick ? `今日最适出行推荐：${d.name} (${d.tier}级)` : `${d.name} (${d.tier}级)`);
+        if (isDailyPick) {
+          const shortTitle = d.name.split("·")[0].trim().slice(0, 10);
+          el.innerHTML = `${label}<span class="daily-pin-tag" aria-hidden="true"><span class="daily-pin-tag-dot"></span>今日推荐 · ${escapeHtml(shortTitle)}</span>`;
+        } else {
+          el.textContent = label;
+        }
+        el.style.zIndex = isDailyPick ? "36" : (isVisited ? "22" : (d.tier === "S" ? "18" : "12"));
 
         el.addEventListener("mouseenter", () => {
           highlightArc(d.id, true);
           if (activePopupId !== d.id && hoverTooltip) {
+            const dailyPrefix = isDailyPick ? `<span style="color:#fde047;font-weight:700;">✦ 今日推荐</span> · ` : "";
             hoverTooltip
               .setLngLat(toLngLat(d.coords))
-              .setHTML(`<strong>${escapeHtml(d.name)}</strong> · ${d.budget.split("–")[0]}起 · ${d.flightHrs}h`)
+              .setHTML(`${dailyPrefix}<strong>${escapeHtml(d.name)}</strong> · ${d.budget.split("–")[0]}起 · ${d.flightHrs}h`)
               .addTo(map);
           }
         });
@@ -5572,7 +6350,198 @@
       renderMap(filtered, reopenId);
     }
 
+    // ================= DAILY SPOTLIGHT RUNTIME & LIVE WEATHER (OPEN-METEO) =================
+    let liveWeatherMap = {};
+    let currentDailyRec = null;
+    let dailySpotlightCollapsed = window.innerWidth <= 720;
+
+    function loadSavedDailyPick() {
+      try {
+        const raw = localStorage.getItem(DAILY_PICK_STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return null;
+    }
+
+    function saveDailyPick(rec) {
+      if (!rec || !rec.pick) return;
+      try {
+        localStorage.setItem(DAILY_PICK_STORAGE_KEY, JSON.stringify({
+          dateKey: rec.dateKey,
+          destId: rec.pick.id,
+          streakDays: rec.streakDays,
+          firstDateKey: rec.firstDateKey,
+          weatherLoaded: !!rec.weatherLoaded
+        }));
+      } catch (_) {}
+    }
+
+    function updateDailyRecommendation() {
+      const saved = loadSavedDailyPick();
+      currentDailyRec = selectDailyRecommendation(DESTINATIONS, state.visited, new Date(), liveWeatherMap, saved);
+      saveDailyPick(currentDailyRec);
+      renderDailySpotlight();
+    }
+
+    function toggleDailySpotlight() {
+      dailySpotlightCollapsed = !dailySpotlightCollapsed;
+      renderDailySpotlight();
+    }
+
+    function flyToDailyPick() {
+      if (!currentDailyRec || !currentDailyRec.pick) return;
+      ensureVisibleOnMapAndFly(currentDailyRec.pick.id, false);
+    }
+
+    function markDailyPickVisited() {
+      if (!currentDailyRec || !currentDailyRec.pick) return;
+      const prevName = currentDailyRec.pick.name;
+      toggleVisited(currentDailyRec.pick.id, false);
+      if (currentDailyRec && currentDailyRec.pick) {
+        showToast(`已标记「${prevName}」去过 · 今日发光推荐已切换为「${currentDailyRec.pick.name}」`);
+      }
+    }
+
+    function renderDailySpotlight() {
+      const box = document.getElementById("daily-spotlight");
+      if (!box || !currentDailyRec) return;
+
+      box.classList.toggle("collapsed", dailySpotlightCollapsed);
+
+      const { pick, evalRes, timeCtx, streakDays, allVisited } = currentDailyRec;
+      const dateShort = `${timeCtx.month}月${timeCtx.day}日`;
+      const streakLabel = streakDays > 1 ? `${dateShort} · 连推第 ${streakDays} 天` : `${dateShort} · 每日仅推 1 处`;
+
+      if (allVisited || !pick) {
+        box.innerHTML = `
+          <div class="daily-spotlight-head">
+            <div class="daily-spotlight-kicker">
+              <span class="daily-live-dot" aria-hidden="true"></span>
+              <span class="daily-kicker-text">全部探索已通关</span>
+            </div>
+          </div>
+          <div class="daily-spotlight-body">
+            <div class="daily-empty-done">🎉 34 处精选切片已全部点亮！你可以在下方卡片随时复盘笔记或取消某地标记以重新开启每日推荐。</div>
+          </div>
+        `;
+        return;
+      }
+
+      const chevronSvg = dailySpotlightCollapsed
+        ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`
+        : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>`;
+
+      const shortPickName = pick.name.split("·")[0].trim().slice(0, 10);
+      const kickerLabel = dailySpotlightCollapsed ? `今日推荐 · ${shortPickName}` : "今日最适出行";
+      const metaLabel = dailySpotlightCollapsed
+        ? (streakDays > 1 ? `连推第 ${streakDays} 天` : dateShort)
+        : streakLabel;
+
+      box.innerHTML = `
+        <div class="daily-spotlight-head">
+          <div class="daily-spotlight-kicker">
+            <span class="daily-live-dot" aria-hidden="true"></span>
+            <span class="daily-kicker-text">${escapeHtml(kickerLabel)}</span>
+            <span class="daily-streak-meta">${escapeHtml(metaLabel)}</span>
+          </div>
+          <button type="button" class="daily-toggle-btn" onclick="toggleDailySpotlight()" aria-expanded="${!dailySpotlightCollapsed}" aria-label="${dailySpotlightCollapsed ? "展开" : "收起"}今日推荐卡片">
+            ${chevronSvg}
+          </button>
+        </div>
+        <div class="daily-spotlight-body">
+          <div class="daily-hero-row" onclick="flyToDailyPick()" title="点击飞往发光定位">
+            <img class="daily-thumb" src="${pick.img}" alt="${escapeHtml(pick.name)}" referrerpolicy="no-referrer" />
+            <div class="daily-title-wrap">
+              <div class="daily-dest-name">${escapeHtml(pick.name)}</div>
+              <div class="daily-dest-meta">
+                <span class="daily-tier-mark">${pick.tier}级</span>
+                <span>· AUH→${pick.iata} ${pick.flightHrs}h</span>
+                <span>· ${pick.duration}</span>
+              </div>
+            </div>
+          </div>
+          <div class="daily-signals">
+            <div class="daily-sig-row">
+              <span class="daily-sig-k">实时天气</span>
+              <span class="daily-sig-v weather">${escapeHtml(evalRes.weatherInfo.summary)}</span>
+            </div>
+            <div class="daily-sig-row">
+              <span class="daily-sig-k">校历假日</span>
+              <span class="daily-sig-v good">${escapeHtml(timeCtx.label)}</span>
+            </div>
+            <div class="daily-sig-row">
+              <span class="daily-sig-k">当地状态</span>
+              <span class="daily-sig-v">${escapeHtml(evalRes.destHoliday.note)}</span>
+            </div>
+          </div>
+          <div class="daily-actions">
+            <button type="button" class="daily-btn primary" onclick="flyToDailyPick()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
+              定位发光点
+            </button>
+            <button type="button" class="daily-btn" onclick="openGuideModal('${pick.id}')">深度攻略</button>
+            <button type="button" class="daily-btn check" onclick="markDailyPickVisited()" title="标记已去过并立刻切换下一推荐" aria-label="标记 ${escapeHtml(pick.name)} 为已去过">✓</button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function fetchAllDestinationWeather() {
+      const now = new Date();
+      const bucket = `${formatDateKey(now)}_h${Math.floor(now.getHours() / 6)}`;
+      try {
+        const cachedRaw = localStorage.getItem(WEATHER_CACHE_STORAGE_KEY);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached && cached.bucket === bucket && cached.data && Object.keys(cached.data).length === DESTINATIONS.length) {
+            liveWeatherMap = cached.data;
+            updateDailyRecommendation();
+            if (mapReady) renderMap(getFilteredList());
+            return;
+          }
+        }
+      } catch (_) {}
+
+      const lats = DESTINATIONS.map(d => d.coords[0].toFixed(3)).join(",");
+      const lons = DESTINATIONS.map(d => d.coords[1].toFixed(3)).join(",");
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&forecast_days=5&timezone=auto`;
+
+      try {
+        const resp = await fetch(url, { mode: "cors" });
+        if (!resp.ok) return;
+        const json = await resp.json();
+        const list = Array.isArray(json) ? json : [json];
+        const parsed = {};
+        DESTINATIONS.forEach((d, i) => {
+          const item = list[i];
+          if (item && item.daily && Array.isArray(item.daily.temperature_2m_max)) {
+            const tmaxArr = item.daily.temperature_2m_max;
+            const tminArr = item.daily.temperature_2m_min;
+            const rainArr = item.daily.precipitation_sum || [];
+            const codeArr = item.daily.weather_code || [];
+            parsed[d.id] = {
+              tempMax: tmaxArr[0],
+              tempMin: tminArr[0],
+              rain5d: rainArr.reduce((acc, v) => acc + (Number(v) || 0), 0),
+              weatherCode: codeArr[0] ?? 1
+            };
+          }
+        });
+        if (Object.keys(parsed).length > 0) {
+          liveWeatherMap = parsed;
+          try {
+            localStorage.setItem(WEATHER_CACHE_STORAGE_KEY, JSON.stringify({ bucket, data: parsed }));
+          } catch (_) {}
+          updateDailyRecommendation();
+          if (mapReady) renderMap(getFilteredList());
+        }
+      } catch (_) {
+        // Offline / rate-limited fallback: keep seasonal + holiday recommendation smoothly
+      }
+    }
+
     function refreshAll(reopenId = null) {
+      updateDailyRecommendation();
       updateStats();
       renderRoster();
       applyFilters(reopenId);
@@ -5883,6 +6852,7 @@
         return;
       }
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(DAILY_PICK_STORAGE_KEY);
       loadState();
       refreshAll();
       closeSyncModal();
@@ -5966,11 +6936,13 @@
     }
 
     loadState();
+    updateDailyRecommendation();
     initCosmicStarfield();
     ensureMapLibre(() => {
       initMap();
       refreshAll();
     });
+    fetchAllDestinationWeather();
   </script>
 </body>
 </html>

@@ -15,8 +15,8 @@ const sandbox = {
   console
 };
 vm.createContext(sandbox);
-vm.runInContext(purePart + '\nthis.__exports = { DESTINATIONS, HOME_COORDS, haversineKm, buildCurvedArc, toLngLat, buildGeodesicLngLat };', sandbox);
-const { DESTINATIONS, HOME_COORDS, haversineKm, buildCurvedArc, toLngLat, buildGeodesicLngLat } = sandbox.__exports;
+vm.runInContext(purePart + '\nthis.__exports = { DESTINATIONS, HOME_COORDS, haversineKm, buildCurvedArc, toLngLat, buildGeodesicLngLat, analyzeTimeWindow, evaluateDestCountryHoliday, scoreDestinationWeather, scoreDestinationForToday, selectDailyRecommendation };', sandbox);
+const { DESTINATIONS, HOME_COORDS, haversineKm, buildCurvedArc, toLngLat, buildGeodesicLngLat, analyzeTimeWindow, evaluateDestCountryHoliday, scoreDestinationWeather, scoreDestinationForToday, selectDailyRecommendation } = sandbox.__exports;
 
 test('has 34 curated destinations (S:13, A:15, B:2, C:4) with unique sequential ranks, 3 photos, captions, and soloGuide', () => {
   assert.equal(DESTINATIONS.length, 34);
@@ -181,4 +181,130 @@ test('true spherical great-circle math & GeoJSON coordinate conversion work accu
   assert.equal(geo.length, 31);
   assert.ok(Math.abs(geo[0][0] - HOME_COORDS[1]) < 1e-6 && Math.abs(geo[0][1] - HOME_COORDS[0]) < 1e-6);
   assert.ok(Math.abs(geo[30][0] - iceland.coords[1]) < 1e-6 && Math.abs(geo[30][1] - iceland.coords[0]) < 1e-6);
+});
+
+test('KU academic calendar & UAE holiday window detection works accurately', () => {
+  // Active KU Winter Break (Dec 25, 2026)
+  const winter = analyzeTimeWindow(new Date(2026, 11, 25));
+  assert.equal(winter.kind, 'active_long');
+  assert.ok(winter.holidayName.includes('哈里发大学寒假'));
+  assert.ok(winter.availableDays >= 10);
+
+  // Upcoming KU Winter Break within 14 days (Dec 12, 2026 -> 9 days until Dec 21)
+  const preWinter = analyzeTimeWindow(new Date(2026, 11, 12));
+  assert.equal(preWinter.kind, 'upcoming_long');
+  assert.equal(preWinter.daysUntil, 9);
+  assert.ok(preWinter.label.includes('哈里发大学寒假'));
+
+  // Active UAE National Day (Dec 2, 2026)
+  const natDay = analyzeTimeWindow(new Date(2026, 11, 2));
+  assert.equal(natDay.kind, 'active_short');
+  assert.ok(natDay.holidayName.includes('国庆'));
+
+  // Active KU Spring Break 2027 (Apr 6, 2027)
+  const spring = analyzeTimeWindow(new Date(2027, 3, 6));
+  assert.equal(spring.kind, 'active_long');
+  assert.ok(spring.holidayName.includes('春假'));
+
+  // Regular semester week (Oct 14, 2026)
+  const normal = analyzeTimeWindow(new Date(2026, 9, 14));
+  assert.equal(normal.kind, 'weekend');
+  assert.equal(normal.availableDays, 4);
+});
+
+test('destination-country holiday, seasonal gates, and live weather scoring work accurately', () => {
+  const byId = Object.fromEntries(DESTINATIONS.map(d => [d.id, d]));
+
+  // Barcelona Sant Jordi festival boost
+  const bcnSantJordi = evaluateDestCountryHoliday(byId.barcelona, new Date(2026, 3, 23));
+  assert.ok(bcnSantJordi.score >= 15 && bcnSantJordi.note.includes('Sant Jordi'));
+
+  // Socotra monsoon hard penalty in July
+  const socotraJuly = evaluateDestCountryHoliday(byId.socotra, new Date(2026, 6, 15));
+  assert.ok(socotraJuly.score <= -30);
+
+  // Oman Salalah Khareef monsoon boost in August
+  const omanAug = evaluateDestCountryHoliday(byId.oman, new Date(2026, 7, 10));
+  assert.ok(omanAug.score >= 14 && omanAug.note.includes('Khareef'));
+
+  // Weather scoring: clear cold Iceland aurora sky > thunderstorm
+  const iceClear = scoreDestinationWeather(byId.iceland, { tempMax: 1, tempMin: -4, rain5d: 0, weatherCode: 0 });
+  const iceStorm = scoreDestinationWeather(byId.iceland, { tempMax: 2, tempMin: -2, rain5d: 55, weatherCode: 95 });
+  assert.ok(iceClear.score > iceStorm.score + 30);
+  assert.equal(iceClear.isSevere, false);
+  assert.equal(iceStorm.isSevere, true);
+});
+
+test('daily recommendation policy: 1/day lock, multi-day continuity, never visited, instant switch on visited', () => {
+  const visited = { cairo: true };
+  const day1 = new Date(2026, 11, 12);
+  const day2 = new Date(2026, 11, 13);
+  const day3 = new Date(2026, 11, 14);
+
+  const weatherGood = {};
+  DESTINATIONS.forEach(d => {
+    weatherGood[d.id] = { tempMax: 22, tempMin: 14, rain5d: 0.5, weatherCode: 0 };
+  });
+
+  // Pre-weather placeholder (weatherLoaded: false) cleanly upgrades when live weather arrives with rain at initial pick
+  const preWeather = selectDailyRecommendation(DESTINATIONS, visited, day1, {}, null);
+  const preSaved = {
+    dateKey: preWeather.dateKey,
+    destId: preWeather.pick.id,
+    streakDays: 1,
+    firstDateKey: preWeather.firstDateKey,
+    weatherLoaded: false
+  };
+  const rainyForInitial = { ...weatherGood, [preWeather.pick.id]: { tempMax: 4, tempMin: 0, rain5d: 35, weatherCode: 63 } };
+  const upgraded = selectDailyRecommendation(DESTINATIONS, visited, day1, rainyForInitial, preSaved);
+  assert.notEqual(upgraded.pick.id, preWeather.pick.id, 'live bad weather should upgrade initial pre-weather placeholder');
+  assert.equal(upgraded.weatherLoaded, true);
+
+  // Day 1: picks 1 unvisited destination (never cairo)
+  const rec1 = selectDailyRecommendation(DESTINATIONS, visited, day1, weatherGood, null);
+  assert.ok(rec1.pick && rec1.pick.id !== 'cairo');
+  assert.equal(rec1.streakDays, 1);
+
+  const saved1 = {
+    dateKey: rec1.dateKey,
+    destId: rec1.pick.id,
+    streakDays: rec1.streakDays,
+    firstDateKey: rec1.firstDateKey,
+    weatherLoaded: true
+  };
+
+  // Same day reload: strictly locked to same pick
+  const rec1Reload = selectDailyRecommendation(DESTINATIONS, visited, day1, weatherGood, saved1);
+  assert.equal(rec1Reload.pick.id, rec1.pick.id);
+  assert.equal(rec1Reload.streakDays, 1);
+
+  // Day 2 & Day 3: continuous multi-day recommendation keeps same pick while unvisited & good weather
+  const rec2 = selectDailyRecommendation(DESTINATIONS, visited, day2, weatherGood, saved1);
+  assert.equal(rec2.pick.id, rec1.pick.id);
+  assert.equal(rec2.streakDays, 2);
+
+  const saved2 = {
+    dateKey: rec2.dateKey,
+    destId: rec2.pick.id,
+    streakDays: rec2.streakDays,
+    firstDateKey: rec2.firstDateKey,
+    weatherLoaded: true
+  };
+  const rec3 = selectDailyRecommendation(DESTINATIONS, visited, day3, weatherGood, saved2);
+  assert.equal(rec3.pick.id, rec1.pick.id);
+  assert.equal(rec3.streakDays, 3);
+
+  // Mark current pick as visited -> immediately switches to a DIFFERENT unvisited destination!
+  const visitedNow = { ...visited, [rec1.pick.id]: true };
+  const recAfterVisited = selectDailyRecommendation(DESTINATIONS, visitedNow, day3, weatherGood, saved2);
+  assert.ok(recAfterVisited.pick);
+  assert.notEqual(recAfterVisited.pick.id, rec1.pick.id);
+  assert.notEqual(recAfterVisited.pick.id, 'cairo');
+  assert.equal(recAfterVisited.streakDays, 1);
+
+  // All destinations visited -> clean allVisited fallback
+  const allDone = Object.fromEntries(DESTINATIONS.map(d => [d.id, true]));
+  const recDone = selectDailyRecommendation(DESTINATIONS, allDone, day3, weatherGood, null);
+  assert.equal(recDone.pick, null);
+  assert.equal(recDone.allVisited, true);
 });
